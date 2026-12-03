@@ -9,6 +9,20 @@ Para sumar una versión: agregá su entrada arriba de `NOVEDADES` en `ayuda.js` 
 2. Abrí la página en Chrome del celu → menú ⋮ → «Instalar app» / «Agregar a pantalla de inicio». Necesita https.
 3. Para cambiar de versión: editá solo `version.js` y volvé a subir `version.js`, `index.html` y `sw.js`.
 
+## Publicar en Cloudflare conectado a GitHub (resuelve la búsqueda de precios)
+Si el proyecto de Cloudflare está conectado a tu repositorio, Cloudflare publica la página y, en el mismo lugar, puede correr un intermediario con la tienda (`/api/productos`). No hay que pegar ninguna dirección: la app lo detecta sola.
+- Si tu proyecto es de tipo **Workers** (la dirección termina en `.workers.dev`): copiá a la raíz del repositorio, junto a `index.html`, los 3 archivos de `cloudflare/workers/` (`worker.js`, `wrangler.jsonc`, `.assetsignore`). Si `index.html` está dentro de una carpeta, cambiá `"directory": "./"` por esa carpeta en `wrangler.jsonc`.
+- Si es de tipo **Pages** (termina en `.pages.dev`): copiá la carpeta `cloudflare/pages/functions` a la raíz del repositorio (queda `functions/api/productos.js`).
+Cloudflare vuelve a publicar solo en cuanto subís los archivos. Abrí la página desde la dirección de Cloudflare (no desde github.io) y probá en ⚙ → «Probar conexión con la tienda».
+
+## Si la búsqueda no anda («el navegador no pudo traer los precios»)
+El programa de escritorio le pide los datos a la tienda desde Python. Un navegador, en cambio, solo puede leer datos de otro sitio si ese sitio lo autoriza (CORS). Si centrosider.com.ar no lo autoriza, hace falta un intermediario propio:
+1. dash.cloudflare.com → Workers y Pages → Crear → Worker → Implementar (plan gratis, alcanza).
+2. «Editar código»: pegá el contenido de `proxy-cloudflare-worker.js` → Implementar.
+3. (Opcional) En Ajustes del Worker → Variables: `ORIGEN_PERMITIDO` = `https://TUUSUARIO.github.io`, para que solo tu página lo use.
+4. Copiá la dirección `https://…workers.dev`, pegala en la app (⚙ → «Proxy de la tienda») y tocá «Probar conexión con la tienda».
+`proxy-cloudflare-worker.js` no hace falta subirlo a GitHub Pages.
+
 ## Datos
 - Se guardan en el navegador de cada dispositivo (no se sincronizan solos).
 - «Exportar .json» / «Importar .json» usa el MISMO formato que la app de escritorio: podés pasar presupuestos en ambos sentidos.

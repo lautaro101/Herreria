@@ -22,7 +22,7 @@ self.addEventListener("fetch", e => {
     }));
     return;
   }
-  if (e.request.method !== "GET" || u.origin !== location.origin) return;   // tienda y demás: directo a internet
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.includes("/api/")) return;   // /api/: precios, siempre directo a internet   // tienda y demás: directo a internet
   e.respondWith(fetch(e.request).then(r => { const k = r.clone(); caches.open(V).then(c => c.put(e.request, k)); return r; })
     .catch(() => caches.match(e.request, {ignoreSearch: true})));            // red primero, caché si no hay internet
 });
