@@ -234,6 +234,30 @@ function prod(p) {
   return {id: p.id, parent: p.parent || 0, nombre: dec(p.name), url: p.permalink || "", imagen: im ? (im.thumbnail || im.src).replace(/^http:/, "https:") : "", precio: monto(pr.price, m),
     desde: monto((pr.price_range || {}).min_amount, m), hasta: monto((pr.price_range || {}).max_amount, m), variable: p.type === "variable" || !!(p.variations && p.variations.length)};
 }
+const sinHtml = t => dec(String(t ?? "").replace(/<[^>]+>/g, " ")).trim();
+const RE_ESP = /(?:espesor|esp\.?)\s*(?:de\s+pared)?\s*[:=\-]?\s*(\d+(?:[.,]\d+)?\s*(?:mm|milimetros|milímetros|"|pulg)?)/i;
+async function terminosPadre(id) {          // la tienda a veces da "3-2-mm" en la variante; el nombre real ("3,2 mm") está en el producto
+  const out = {};
+  try { for (const p of await tienda({include: String(id), per_page: 1})) for (const a of p.attributes || []) { const m = {}; for (const t of a.terms || []) if (t && t.slug) m[t.slug] = dec(String(t.name || t.slug)); out[String(a.name || "").trim().toLowerCase()] = m; } } catch (e) { /* sin esto se usa el valor tal cual */ }
+  return out;
+}
+function valorLindo(nom, val, term) {
+  val = dec(String(val)).trim(); const m = (term || {})[String(nom || "").trim().toLowerCase()] || {};
+  if (typeof m[val] === "string") return m[val];
+  for (const mm of Object.values(term || {})) if (typeof mm[val] === "string") return mm[val];
+  return val;
+}
+function atributosVariante(v, term) {       // «Espesor: 3,2 mm», «Largo: 6 m»… busca donde la tienda los haya cargado
+  let out = [];
+  for (const a of v.attributes || []) { if (!a || typeof a !== "object" || a.value == null || a.value === "") continue; const nom = dec(String(a.name || "")).trim(), val = valorLindo(nom, a.value, term); out.push(nom ? nom + ": " + val : val); }
+  if (!out.length && typeof v.variation === "string" && v.variation.trim()) out = sinHtml(v.variation).split(/[,;|]\s*(?=[^,;|]*:)/).map(x => x.trim()).filter(Boolean);
+  else if (!out.length && Array.isArray(v.variation)) for (const a of v.variation) if (a && a.value) {
+    let n = String(a.attribute || a.name || "").replace("attribute_", "").replace("pa_", "").replace(/-/g, " ").trim(); n = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+    out.push(n ? n + ": " + valorLindo(n, a.value, term) : valorLindo(n, a.value, term));
+  }
+  if (!out.some(x => /espesor|esp\b/i.test(x))) for (const c of ["short_description", "description", "name"]) { const m = RE_ESP.exec(sinHtml(v[c])); if (m) { out.push("Espesor: " + m[1].trim()); break; } }
+  return out;
+}
 let ultimos = [];
 const errTienda = e => !navigator.onLine ? "No hay conexión a internet. Podés cargar ítems a mano o buscar entre los productos ya consultados."
   : e instanceof TypeError ? "El navegador no pudo traer los precios de la tienda: lo más probable es que la tienda no permita pedidos desde otras páginas (lo que Python en la PC no necesita). Configurá el proxy en ⚙ (Ayuda → «Si no puedo consultar la tienda»). Mientras tanto podés cargar ítems a mano."
@@ -262,11 +286,15 @@ $("res").addEventListener("click", async e => {
   if (p.variable) {
     $("msgQ").className = "msg"; $("msgQ").textContent = "Cargando medidas…";
     try {
-      const vs = (await tienda({type: "variation", parent: p.id, per_page: 100})).map(v => {
-        const d = prod(v), at = (v.attributes || []).filter(a => a.value).map(a => { const n = dec(String(a.name || "")), x = dec(String(a.value)); return n && !x.toLowerCase().startsWith(n.toLowerCase()) ? n + ": " + x : x; }).join(", ");
-        d.parent = p.id; d.nombre = at && !d.nombre.includes(at) ? (d.nombre || p.nombre) + " - " + at : d.nombre || p.nombre; d.variable = false; d.imagen = d.imagen || p.imagen;
-        if (!at && v.sku) d.nombre += " [cód. " + v.sku + "]"; return d;
-      }).sort((a, b) => (a.precio ?? 1e15) - (b.precio ?? 1e15));
+      const crudas = await tienda({type: "variation", parent: p.id, per_page: 100}), term = crudas.length ? await terminosPadre(p.id) : {};
+      const vs = crudas.map(v => {
+        const d = prod(v), base = d.nombre || p.nombre;
+        const extra = atributosVariante(v, term).filter(a => !base.toLowerCase().includes((a.includes(":") ? a.slice(a.indexOf(":") + 1) : a).trim().toLowerCase()));
+        d.parent = p.id; d.variable = false; d.imagen = d.imagen || p.imagen;
+        if (extra.length) d.nombre = base + " - " + extra.join(", ");
+        else { d.nombre = base; if (v.sku) d.nombre += " [cód. " + v.sku + "]"; }
+        return d;
+      }).sort((a, b) => (a.precio == null) - (b.precio == null) || (a.precio || 0) - (b.precio || 0) || a.nombre.localeCompare(b.nombre));
       window.PRECIOS?.registrar(vs); pintarRes(vs, true); $("msgQ").textContent = "";
     } catch (er) {
       const c = window.PRECIOS ? PRECIOS.variantes(p.id) : [];

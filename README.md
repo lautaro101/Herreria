@@ -1,37 +1,48 @@
-# Herrería L.D.A — Presupuestos (web / PWA)
+# Herrería L.D.A — Presupuestos (versión web)
 
-Misma idea que la app de escritorio, en formato página (sin frameworks ni build). Anda en PC y Android; se instala como app.
+Es el mismo presupuestador del programa de escritorio, pero hecho como página. Anda en la compu y en el celu, y se puede instalar como una app. No usa frameworks ni hay que compilar nada: son archivos sueltos.
 
-Para sumar una versión: agregá su entrada arriba de `NOVEDADES` en `ayuda.js` y subí `version.js`.
+## Cómo está publicada
 
-## Publicar (igual que Second Brain)
-1. Subí TODOS estos archivos a una carpeta de tu GitHub Pages (ej. `Herreria-LDA/`).
-2. Abrí la página en Chrome del celu → menú ⋮ → «Instalar app» / «Agregar a pantalla de inicio». Necesita https.
-3. Para cambiar de versión: editá solo `version.js` y volvé a subir `version.js`, `index.html` y `sw.js`.
+La página está en Cloudflare, conectada al repositorio de GitHub. Para actualizarla alcanza con subir los archivos a la raíz del repositorio (reemplazando los anteriores). Cloudflare la vuelve a publicar sola en un par de minutos.
 
-## Publicar en Cloudflare conectado a GitHub (resuelve la búsqueda de precios)
-Si el proyecto de Cloudflare está conectado a tu repositorio, Cloudflare publica la página y, en el mismo lugar, puede correr un intermediario con la tienda (`/api/productos`). No hay que pegar ninguna dirección: la app lo detecta sola.
-- Si tu proyecto es de tipo **Workers** (la dirección termina en `.workers.dev`): copiá a la raíz del repositorio, junto a `index.html`, los 3 archivos de `cloudflare/workers/` (`worker.js`, `wrangler.jsonc`, `.assetsignore`). Si `index.html` está dentro de una carpeta, cambiá `"directory": "./"` por esa carpeta en `wrangler.jsonc`.
-- Si es de tipo **Pages** (termina en `.pages.dev`): copiá la carpeta `cloudflare/pages/functions` a la raíz del repositorio (queda `functions/api/productos.js`).
-Cloudflare vuelve a publicar solo en cuanto subís los archivos. Abrí la página desde la dirección de Cloudflare (no desde github.io) y probá en ⚙ → «Probar conexión con la tienda».
+Los archivos `worker.js`, `wrangler.jsonc` y `.assetsignore` son del Worker de Cloudflare. Sirven para que la búsqueda de precios funcione (ver más abajo) y no forman parte de la página en sí. Ojo con `.assetsignore`: empieza con punto y algunos sistemas lo ocultan al copiar o subir archivos.
 
-## Si la búsqueda no anda («el navegador no pudo traer los precios»)
-El programa de escritorio le pide los datos a la tienda desde Python. Un navegador, en cambio, solo puede leer datos de otro sitio si ese sitio lo autoriza (CORS). Si centrosider.com.ar no lo autoriza, hace falta un intermediario propio:
-1. dash.cloudflare.com → Workers y Pages → Crear → Worker → Implementar (plan gratis, alcanza).
-2. «Editar código»: pegá el contenido de `proxy-cloudflare-worker.js` → Implementar.
-3. (Opcional) En Ajustes del Worker → Variables: `ORIGEN_PERMITIDO` = `https://TUUSUARIO.github.io`, para que solo tu página lo use.
-4. Copiá la dirección `https://…workers.dev`, pegala en la app (⚙ → «Proxy de la tienda») y tocá «Probar conexión con la tienda».
-`proxy-cloudflare-worker.js` no hace falta subirlo a GitHub Pages.
+Si preferís otro hosting (GitHub Pages, por ejemplo), la página anda igual, pero ahí la búsqueda de precios probablemente falle por lo que se explica en la sección siguiente.
 
-## Datos
-- Se guardan en el navegador de cada dispositivo (no se sincronizan solos).
-- «Exportar .json» / «Importar .json» usa el MISMO formato que la app de escritorio: podés pasar presupuestos en ambos sentidos.
+## Instalarla en el celu
 
-## Qué tiene y qué falta respecto a la versión de escritorio (0.7.7)
-Tiene: búsqueda en Centro Sider (variantes con espesor, ordenadas por precio, con código si no informan medidas), ítems manuales, descuento por ítem,
-IVA/margen/mano de obra/descuento/seña, mano de obra igual a los materiales (0.7.2), **cortes de barras en mm**, **combos** (tildá líneas y guardalas; compatible con los del escritorio), **fotos del producto** (tocá la miniatura para agrandarla; quedan guardadas para verlas sin internet), **corte de chapas** con dibujo a escala (toca una pieza y te dice dónde va) y **por medidas** (mismo algoritmo y mismos
-resultados que el escritorio), actualizar precios, guardados con búsqueda y filtro por estado, PDF con logo, marca de agua y anexo del plan de cortes (barras y chapas),
-compartir por WhatsApp, importar/exportar .json compatible, **historial y gráfico de precios** (botón «Historial de precio» en cada ítem de la tienda) y **búsqueda sin internet** con los productos ya consultados.
-Los precios recordados usan el mismo formato que `.presupuestador_precios.json` del escritorio: en ⚙ → «Importar precios» podés traer los de la PC (y exportarlos al revés).
-**Ayuda** («?» arriba, con buscador) y **novedades** por versión (se muestran una vez al actualizar).
-Falta todavía: aviso de precios viejos al exportar y exportar CSV/HTML.
+Abrí la dirección de la página en Chrome, tocá el menú ⋮ y elegí «Instalar app» (o «Agregar a pantalla de inicio»). Necesita https.
+
+## La búsqueda de precios
+
+El programa de escritorio le pide los precios directo a Centro Sider. Un navegador es más estricto: una página solo puede leer datos de otro sitio si ese sitio lo permite, y si no lo permite, la consulta falla.
+
+Para eso está el Worker. Cuando la página se abre desde su dirección de Cloudflare, la app le pide los precios a `/api/productos` en ese mismo sitio, y el Worker se los pide a la tienda. No hay que configurar nada.
+
+Si la búsqueda falla, en ⚙ hay un botón «Probar conexión con la tienda» que dice qué pasa. También se puede escribir ahí la dirección de un proxy propio, por si la página está en otro hosting.
+
+## Dónde se guardan los datos
+
+Todo queda en el navegador de cada dispositivo: presupuestos, combos, precios recordados, fotos y configuración. No se sincroniza solo con otros aparatos, y si se borran los datos del navegador se pierden. Para hacer copias o pasar cosas de un lado a otro están los botones de exportar e importar (presupuestos, combos y precios). Los archivos son los mismos que usa el programa de escritorio, así que se pueden intercambiar.
+
+## Qué hace
+
+- Búsqueda de materiales en Centro Sider, con variantes ordenadas por precio y fotos.
+- Ítems manuales, descuento por ítem, IVA, margen, mano de obra (también igual a los materiales), descuento general y seña.
+- Cortes de barras, corte de chapas con dibujo y cantidad por medidas.
+- Combos, historial de precios y búsqueda sin internet.
+- Presupuestos guardados con número, estado, buscador y filtro.
+- PDF con logo y planos de corte (se genera con «PDF / Imprimir»; en Android hay que elegir «Guardar como PDF») y resumen para compartir por WhatsApp.
+- Ayuda con buscador y novedades dentro de la app.
+
+## Lo que todavía no tiene
+
+- Aviso de precios viejos al exportar.
+- Exportar a CSV y a HTML.
+
+## Para sacar una versión nueva
+
+1. Cambiar el número en `version.js`.
+2. Agregar lo nuevo arriba de la lista `NOVEDADES` en `ayuda.js`.
+3. Subir los archivos al repositorio.
