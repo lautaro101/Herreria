@@ -208,11 +208,31 @@ $("moig").addEventListener("change", () => { P.config.mo_igual_materiales = $("m
 for (const [id, k] of [["cliente", "cliente"], ["obra", "obra"], ["estado", "estado"]]) $(id).addEventListener("input", () => { P[k] = $(id).value; persistir(); });
 
 /* ---------- tienda ---------- */
+/* Consulta a la tienda: prueba varias direcciones (por si una falla o la bloquean), con tiempo límite, y avisa bien cuál fue el problema. */
+const API_ALT = [
+  API,
+  "https://www.centrosider.com.ar/wp-json/wc/store/v1/products",
+  "https://centrosider.com.ar/?rest_route=/wc/store/v1/products",
+  "https://centrosider.com.ar/wp-json/wc/store/products"
+];
+let apiOk = 0;   // índice de la dirección que funcionó la última vez
 async function tienda(params) {
-  const r = await fetch(API + "?" + new URLSearchParams(params), {headers: {Accept: "application/json"}});
-  if (!r.ok) throw new Error("HTTP " + r.status);
-  const d = await r.json(); if (!Array.isArray(d)) throw new Error("respuesta inesperada");
-  return d;
+  const qs = new URLSearchParams(params).toString(), orden = API_ALT.map((_, i) => (i + apiOk) % API_ALT.length);
+  let ultimo = null;
+  for (const i of orden) {
+    const base = API_ALT[i], url = base + (base.includes("?") ? "&" : "?") + qs, ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const r = await fetch(url, {headers: {Accept: "application/json"}, signal: ctl.signal});
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const txt = await r.text(); let d;
+      try { d = JSON.parse(txt); } catch (e) { throw new Error("la tienda devolvió una página en vez de datos"); }
+      if (!Array.isArray(d)) throw new Error("respuesta inesperada" + (d && d.message ? ": " + d.message : ""));
+      apiOk = i; return d;
+    } catch (e) {
+      ultimo = e.name === "AbortError" ? new Error("la tienda tardó demasiado en responder") : (e instanceof TypeError ? new Error("sin conexión o la tienda bloquea el pedido desde el navegador") : e);
+    } finally { clearTimeout(t); }
+  }
+  throw ultimo || new Error("sin respuesta");
 }
 const monto = (v, m) => { const n = parseInt(v, 10); return isFinite(n) ? n / 10 ** (parseInt(m, 10) || 2) : null; };
 const dec = s => { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; };
@@ -223,7 +243,7 @@ function prod(p) {
     desde: monto((pr.price_range || {}).min_amount, m), hasta: monto((pr.price_range || {}).max_amount, m), variable: p.type === "variable" || !!(p.variations && p.variations.length)};
 }
 let ultimos = [];
-const errTienda = e => "No pude consultar la tienda (" + e.message + "). Puede ser que no haya internet o que la tienda bloquee el pedido desde el navegador. Mientras tanto podés cargar ítems a mano.";
+const errTienda = e => "No pude consultar la tienda (" + e.message + "). Revisá la conexión y probá de nuevo en un momento. Mientras tanto podés cargar ítems a mano.";
 function pintarRes(items, volver) {
   ultimos = items;
   $("res").innerHTML = (volver ? '<button class="sec mini" data-volver="1">← Volver a resultados</button>' : "") + items.map((p, i) => `<div class="res"><div class="rl">${imgTag(p.imagen, p.nombre)}<div>${ESC(p.nombre)}<br><small>${p.variable ? "Varias medidas" + (p.desde ? " · desde $ " + fmt(cent(p.desde)) : "") : p.precio != null ? "$ " + fmt(cent(p.precio))   : "sin precio"}</small></div></div>

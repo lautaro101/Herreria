@@ -22,6 +22,7 @@
     ["Dónde se guardan mis datos", "Todo queda en el navegador de este dispositivo: presupuestos, combos, precios recordados, fotos y configuración. No se sincroniza solo con otros aparatos.\n\nSi borrás los datos del navegador o desinstalás la app, se pierden. Hacé copias de vez en cuando con «Exportar .json» (presupuestos), «Exportar combos» y «Exportar precios»."],
   ];
   const NOVEDADES = [
+    ["0.6.1", ["**Arreglo en «Buscar material»**: ahora, si la tienda no responde por una dirección, prueba otras automáticamente, y si falla avisa el motivo real (sin conexión, bloqueo, demora o error de la tienda)."]],
     ["0.6.0", ["**Ayuda y novedades** dentro de la app: el botón «?» abre la ayuda con buscador y la lista de cambios de cada versión.", "Al abrir una versión nueva, las novedades se muestran una sola vez."]],
     ["0.5.0", ["**Combos**: tildá materiales, guardalos con un nombre e insertalos en otro presupuesto (con unidades). Se pueden exportar e importar, y son compatibles con los del escritorio.", "**Fotos del producto** adaptadas al celular: miniatura en la búsqueda y en el presupuesto, y al tocarla se agranda. Quedan guardadas para verlas sin internet."]],
     ["0.4.0", ["**Corte de chapas** con dibujo a escala: chapas necesarias, aprovechamiento, posición de cada corte y anexo en el PDF. Mismo cálculo y mismo formato que la versión de escritorio 0.7.7."]],
