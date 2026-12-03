@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<title>Herrería L.D.A — Presupuestos</title>
+<style>
+:root{--bg:#0d0d0d;--card:#181818;--ink:#ece3d0;--mut:#9a9283;--line:#2e2b26;--acc:#d9c9a3;--on:#111;--bad:#e58d78;--ok:#8fcf9f;--warn:#e6c76a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:light){:root{--bg:#f3efe6;--card:#fffdf8;--ink:#1b1812;--mut:#6d665a;--line:#d9d2c2;--acc:#2a2418;--on:#f3efe6;--bad:#a2402a;--ok:#2d6b43;--warn:#8a6a0a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header img{width:44px;height:44px;border-radius:50%}header h1{font-size:1.05rem;margin:0;flex:1 1 130px;min-width:0;line-height:1.15}header button{flex:none}header small{color:var(--mut);font-weight:400;display:block;font-size:.75rem}
+main{max-width:1100px;margin:0 auto;padding:12px;display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:900px){main{grid-template-columns:1.5fr 1fr;align-items:start}.col2{position:sticky;top:72px}}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{background:var(--acc);color:var(--on);border:0;border-radius:8px;padding:9px 13px;font-weight:600;cursor:pointer;min-height:40px}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}button.mini{padding:4px 9px;min-height:32px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 120px}.row>button{flex:0 0 auto}
+label{font-size:.78rem;color:var(--mut);display:block;margin-bottom:3px}
+.res,.lin{border-top:1px solid var(--line);padding:9px 0;display:grid;gap:6px}
+.res{grid-template-columns:1fr auto;align-items:center}.res small,.lin small{color:var(--mut)}
+.lin .g{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:6px;align-items:end}.lin .nom{font-weight:600}
+.th{width:56px;height:56px;object-fit:cover;border-radius:8px;background:var(--line);flex:none;cursor:zoom-in}.rl,.lh{display:flex;gap:10px;align-items:center}.lh .th{width:44px;height:44px}.lh .nom{flex:1}.lh input{width:auto;flex:none}
+.sub{font-weight:700;text-align:right}.viejo{color:var(--warn)}
+.tot{display:grid;grid-template-columns:1fr auto;gap:4px 12px}.tot b.big{font-size:1.25rem}.tot .r{text-align:right}
+.msg{font-size:.85rem;color:var(--mut);margin:6px 0}.msg.err{color:var(--bad)}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:560px;width:calc(100% - 24px);max-height:85vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.pr{display:grid;grid-template-columns:1fr auto;gap:6px;border-top:1px solid var(--line);padding:8px 0}
+#hoja{display:none}
+@media print{body>*:not(#hoja){display:none!important}#hoja{display:block;color:#000;background:#fff;font:12px/1.4 Helvetica,Arial,sans-serif;padding:0}
+#hoja .c{display:flex;gap:12px;align-items:center;border-bottom:2px solid #222;padding-bottom:8px}#hoja .c img{width:70px;height:70px}#hoja .wm{position:fixed;top:28%;left:12%;width:76%;opacity:.07;z-index:-1}
+#hoja table{width:100%;border-collapse:collapse;margin:12px 0}#hoja th{background:#f0f0f0;text-align:left}#hoja td,#hoja th{padding:5px;border-bottom:1px solid #ddd}#hoja .d{text-align:right}
+@page{size:A4;margin:14mm}}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="Logo L.D.A">
+  <h1>Herrería L.D.A<small id="sub">Presupuestos</small></h1>
+  <button class="sec mini" id="bLista">Guardados</button>
+  <button class="sec mini" id="bNuevo">Nuevo</button>
+  <button class="sec mini" id="bConf" aria-label="Datos del negocio">⚙</button>
+  <button class="sec mini" id="bAyuda" aria-label="Ayuda y novedades">?</button>
+</header>
+<main>
+<div>
+  <section>
+    <h2>Presupuesto <span id="nro"></span></h2>
+    <div class="row">
+      <div><label>Cliente</label><input id="cliente"></div>
+      <div><label>Obra</label><input id="obra"></div>
+      <div><label>Estado</label><select id="estado"><option>borrador</option><option>enviado</option><option>aprobado</option><option>rechazado</option></select></div>
+    </div>
+  </section>
+  <section style="margin-top:12px">
+    <h2>Buscar material (Centro Sider)</h2>
+    <div class="row"><input id="q" placeholder="Ej: caño estructural 40x40" enterkeyhint="search"><button id="bBuscar">Buscar</button></div>
+    <div class="msg" id="msgQ"></div><div id="res"></div>
+    <button class="sec" id="bManual" style="margin-top:6px">+ Ítem manual</button>
+  </section>
+  <section style="margin-top:12px">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0;flex:1">Materiales</h2><div class="row" style="flex:0 0 auto"><button class="sec mini" id="bCombos">Combos</button><button class="sec mini" id="bAct">Actualizar precios</button></div></div>
+    <div class="msg" id="msgL"></div><div id="lineas"></div>
+  </section>
+</div>
+<div class="col2">
+  <section>
+    <h2>Totales</h2>
+    <div class="row">
+      <div><label>IVA %</label><input id="iva" inputmode="decimal"></div>
+      <div><label>Margen %</label><input id="margen" inputmode="decimal"></div>
+      <div><label>Mano de obra $</label><input id="mo" inputmode="decimal"></div>
+      <div><label>Descuento %</label><input id="desc" inputmode="decimal"></div>
+      <div><label>Seña %</label><input id="senia" inputmode="decimal"></div>
+    </div>
+    <label style="margin:8px 0 0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="incl" style="width:auto"> Los precios ya incluyen IVA</label>
+    <label style="margin:6px 0 8px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="moig" style="width:auto"> Cobrar de mano de obra lo mismo que los materiales (el campo pasa a ser un extra)</label>
+    <div class="tot" id="tot"></div>
+  </section>
+  <section style="margin-top:12px">
+    <h2>Guardar y enviar</h2>
+    <div class="row"><button id="bGuardar">Guardar</button><button class="sec" id="bPdf">PDF / Imprimir</button><button class="sec" id="bWa">Compartir</button></div>
+    <div class="row" style="margin-top:8px"><button class="sec" id="bExp">Exportar .json</button><button class="sec" id="bImp">Importar .json</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+    <div class="msg" id="msgG"></div>
+  </section>
+</div>
+</main>
+
+<dialog id="dLista"><h2>Presupuestos guardados</h2><div class="row"><input id="fq" placeholder="Buscar por número, cliente u obra"><select id="fe"><option value="">Todos</option><option>borrador</option><option>enviado</option><option>aprobado</option><option>rechazado</option></select></div><div id="lista"></div><div class="row" style="margin-top:10px"><button class="sec" onclick="this.closest('dialog').close()">Cerrar</button></div></dialog>
+<dialog id="dConf"><h2>Datos del negocio</h2>
+  <label>Nombre</label><input id="eNeg"><label style="margin-top:8px">Contacto (tel, mail…)</label><input id="eCon">
+  <label style="margin-top:8px">Validez (días)</label><input id="eVal" inputmode="numeric">
+  <label style="margin-top:8px">Condiciones</label><textarea id="eCnd" rows="3"></textarea>
+  <label style="margin-top:8px">Marcar precios viejos (días)</label><input id="eViejo" inputmode="numeric">
+  <h2 style="margin-top:14px">Precios recordados</h2><div class="msg" id="cacheInfo"></div><div class="row"><button class="sec mini" id="cExp">Exportar precios</button><button class="sec mini" id="cImp">Importar precios</button><input type="file" id="cFile" accept=".json,application/json" hidden></div>
+  <div class="row" style="margin-top:10px"><button id="bConfOk">Guardar</button><button class="sec" onclick="this.closest('dialog').close()">Cancelar</button></div>
+</dialog>
+<div id="hoja"></div>
+
+<script src="version.js"></script>
+<script src="extras.js" defer></script>
+<script src="precios.js" defer></script>
+<script src="chapas.js" defer></script>
+<script src="combos.js" defer></script>
+<script src="ayuda.js" defer></script>
+<script>
+"use strict";
+const API = "https://centrosider.com.ar/wp-json/wc/store/v1/products";
+const $ = id => document.getElementById(id);
+const ESC = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const guardarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const leerLS = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+
+/* ---------- números (mismas reglas que la versión de escritorio) ---------- */
+function num(t, miles = true) {
+  let s = String(t ?? "").trim().replace(/[$\s]/g, "");
+  if (!s) return NaN;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (miles && /^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  return /^-?\d*\.?\d+$/.test(s) ? parseFloat(s) : NaN;
+}
+const fmt = c => (c / 100).toLocaleString("es-AR", {minimumFractionDigits: 2, maximumFractionDigits: 2});   // c = centavos
+const cent = n => Math.round((n + Number.EPSILON) * 100);
+const pct = t => { const v = num(t); return isFinite(v) ? Math.min(Math.max(v, 0), 100) : 0; };
+const SEL = new Set();   // líneas tildadas para armar un combo
+const fotoDe = l => l.imagen || (window.PRECIOS && PRECIOS.img(l.id)) || "";
+const imgTag = (u, nom, ch) => u ? `<img class="th" loading="lazy" referrerpolicy="no-referrer" src="${ESC(u)}" data-foto="${ESC(u)}" data-nom="${ESC(nom)}" alt="Foto de ${ESC(nom)}" onerror="this.style.display='none'">` : "";
+const hoy = () => new Date().toLocaleDateString("es-AR", {day: "2-digit", month: "2-digit", year: "numeric"});
+const subLinea = l => cent(l.cantidad * l.precio * (1 - pct(l.descuento) / 100));
+
+/* ---------- cálculo (cada concepto se redondea una vez; el total suma lo mostrado) ---------- */
+function calcular(lineas, c) {
+  const iva = isFinite(num(c.iva)) ? num(c.iva) : 21;
+  const bruto = lineas.reduce((a, l) => a + subLinea(l), 0);
+  const mat = c.incluye_iva ? Math.round(bruto / (1 + iva / 100)) : bruto;
+  const margen = Math.round(mat * pct(c.margen) / 100);
+  const mano = cent(Math.max(num(c.mano_obra) || 0, 0)) + (c.mo_igual_materiales ? mat : 0);   // 0.7.2: igual a los materiales + extra
+  const antes = mat + margen + mano;
+  const descuento = Math.round(antes * pct(c.descuento) / 100);
+  const base = antes - descuento, ivaM = Math.round(base * iva / 100), total = base + ivaM;
+  const senia = Math.round(total * pct(c.senia) / 100);
+  return {mat, margen, mano, descuento, base, iva: ivaM, total, senia, saldo: total - senia, ivaPct: iva};
+}
+
+/* ---------- estado ---------- */
+const EMP0 = {negocio: "Herrería L.D.A", contacto: "", validez_dias: 7, condiciones: "Presupuesto sujeto a variación de precios de los materiales.", dias_viejo: 7, ultimo_numero: 0};
+let emp = Object.assign({}, EMP0, leerLS("lda_empresa", {}));
+const nuevoPres = () => ({numero: null, estado: "borrador", cliente: "", obra: "", fecha: hoy(), lineas: [],
+  config: {iva: "21", margen: "0", mano_obra: "0", incluye_iva: true, descuento: "0", senia: "0"}});
+let P = Object.assign(nuevoPres(), leerLS("lda_actual", {}));
+P.config = Object.assign(nuevoPres().config, P.config);
+const persistir = () => guardarLS("lda_actual", P);
+
+function pintarTotales() {
+  const t = calcular(P.lineas, P.config);
+  const f = (a, b, big) => `<span>${a}</span><span class="r">${big ? "<b class=big>" + b + "</b>" : b}</span>`;
+  $("tot").innerHTML = f("Materiales (sin IVA)", "$ " + fmt(t.mat)) + f("Margen", "$ " + fmt(t.margen)) + f("Mano de obra", "$ " + fmt(t.mano))
+    + (t.descuento ? f("Descuento", "− $ " + fmt(t.descuento)) : "") + f("IVA " + t.ivaPct + " %", "$ " + fmt(t.iva)) + f("TOTAL", "$ " + fmt(t.total), true)
+    + (t.senia ? f("Seña", "$ " + fmt(t.senia)) + f("Saldo", "$ " + fmt(t.saldo)) : "");
+  return t;
+}
+const edad = l => { if (!l.id || !l.fecha) return null; const [d, m, a] = l.fecha.split("/").map(Number); return Math.floor((Date.now() - new Date(a, m - 1, d)) / 864e5); };
+
+function pintarLineas() {
+  $("lineas").innerHTML = P.lineas.length ? P.lineas.map((l, i) => {
+    const e = edad(l), viejo = e !== null && emp.dias_viejo > 0 && e > emp.dias_viejo;
+    return `<div class="lin"><div class="lh"><input type="checkbox" data-sel="${i}" ${SEL.has(i) ? "checked" : ""} aria-label="Elegir para combo">${imgTag(fotoDe(l), l.nombre)}<div class="nom">${ESC(l.nombre) || "(sin nombre)"}</div></div>
+    <div class="g"><div><label>Cant.</label><input data-i="${i}" data-k="cantidad" inputmode="decimal" value="${ESC(String(l.cantidad).replace(".", ","))}"></div>
+    <div><label>Precio $</label><input data-i="${i}" data-k="precio" inputmode="decimal" value="${ESC(String(l.precio).replace(".", ","))}"></div>
+    <div><label>Desc. %</label><input data-i="${i}" data-k="descuento" inputmode="decimal" value="${ESC(String(l.descuento || 0).replace(".", ","))}"></div>
+    <button class="sec mini" data-del="${i}" aria-label="Quitar">✕</button></div>
+    <div class="sub" data-sub="${i}">$ ${fmt(subLinea(l))}</div>
+    <div class="row"><button class="sec mini" data-cortes="${i}">Cortes de barras</button><button class="sec mini" data-chapas="${i}">Chapas</button><button class="sec mini" data-medidas="${i}">Por medidas</button>${l.id ? `<button class="sec mini" data-hist="${i}">Historial de precio</button>` : ""}</div>
+    ${l.id ? `<small class="${viejo ? "viejo" : ""}">Precio de la tienda${l.fecha ? " al " + ESC(l.fecha) : ""}${viejo ? " — puede estar desactualizado" : ""}</small>` : "<small>Precio manual</small>"}</div>`;
+  }).join("") : '<div class="msg">Todavía no hay materiales. Buscá uno arriba o cargá un ítem manual.</div>';
+}
+function pintarTodo() {
+  $("cliente").value = P.cliente; $("obra").value = P.obra; $("estado").value = P.estado || "borrador";
+  const c = P.config; $("iva").value = c.iva; $("margen").value = c.margen; $("mo").value = c.mano_obra; $("desc").value = c.descuento; $("senia").value = c.senia; $("incl").checked = !!c.incluye_iva; $("moig").checked = !!c.mo_igual_materiales;
+  $("nro").textContent = P.numero ? "N° " + P.numero : "(sin número)";
+  $("sub").textContent = "Presupuestos · v" + (self.APP_VERSION || "?");
+  SEL.clear(); pintarLineas(); pintarTotales();
+}
+
+/* ---------- eventos de edición ---------- */
+$("lineas").addEventListener("input", e => {
+  const i = e.target.dataset.i; if (i === undefined) return;
+  const k = e.target.dataset.k, v = num(e.target.value);
+  if (isFinite(v) && v >= 0) {
+    P.lineas[i][k] = v;
+    document.querySelector(`[data-sub="${i}"]`).textContent = "$ " + fmt(subLinea(P.lineas[i])); pintarTotales(); persistir();
+  }
+});
+$("lineas").addEventListener("click", e => { const d = e.target.dataset.del; if (d !== undefined) { P.lineas.splice(d, 1); SEL.clear(); pintarLineas(); pintarTotales(); persistir(); } });
+for (const [id, k] of [["iva", "iva"], ["margen", "margen"], ["mo", "mano_obra"], ["desc", "descuento"], ["senia", "senia"]])
+  $(id).addEventListener("input", () => { P.config[k] = $(id).value; pintarTotales(); persistir(); });
+$("incl").addEventListener("change", () => { P.config.incluye_iva = $("incl").checked; pintarTotales(); persistir(); });
+$("moig").addEventListener("change", () => { P.config.mo_igual_materiales = $("moig").checked; pintarTotales(); persistir(); });
+for (const [id, k] of [["cliente", "cliente"], ["obra", "obra"], ["estado", "estado"]]) $(id).addEventListener("input", () => { P[k] = $(id).value; persistir(); });
+
+/* ---------- tienda ---------- */
+async function tienda(params) {
+  const r = await fetch(API + "?" + new URLSearchParams(params), {headers: {Accept: "application/json"}});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const d = await r.json(); if (!Array.isArray(d)) throw new Error("respuesta inesperada");
+  return d;
+}
+const monto = (v, m) => { const n = parseInt(v, 10); return isFinite(n) ? n / 10 ** (parseInt(m, 10) || 2) : null; };
+const dec = s => { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; };
+function prod(p) {
+  const pr = p.prices || {}, m = pr.currency_minor_unit ?? 2;
+  const im = (p.images || []).find(x => x && typeof x === "object" && /^https?:/.test(x.thumbnail || x.src || ""));
+  return {id: p.id, parent: p.parent || 0, nombre: dec(p.name), url: p.permalink || "", imagen: im ? (im.thumbnail || im.src).replace(/^http:/, "https:") : "", precio: monto(pr.price, m),
+    desde: monto((pr.price_range || {}).min_amount, m), hasta: monto((pr.price_range || {}).max_amount, m), variable: p.type === "variable" || !!(p.variations && p.variations.length)};
+}
+let ultimos = [];
+const errTienda = e => "No pude consultar la tienda (" + e.message + "). Puede ser que no haya internet o que la tienda bloquee el pedido desde el navegador. Mientras tanto podés cargar ítems a mano.";
+function pintarRes(items, volver) {
+  ultimos = items;
+  $("res").innerHTML = (volver ? '<button class="sec mini" data-volver="1">← Volver a resultados</button>' : "") + items.map((p, i) => `<div class="res"><div class="rl">${imgTag(p.imagen, p.nombre)}<div>${ESC(p.nombre)}<br><small>${p.variable ? "Varias medidas" + (p.desde ? " · desde $ " + fmt(cent(p.desde)) : "") : p.precio != null ? "$ " + fmt(cent(p.precio))   : "sin precio"}</small></div></div>
+    <button class="mini" data-p="${i}">${p.variable ? "Ver medidas" : "Agregar"}</button></div>`).join("");
+}
+let guardadoRes = [];
+$("bBuscar").onclick = async () => {
+  const q = $("q").value.trim(); if (!q) return;
+  $("msgQ").className = "msg"; $("msgQ").textContent = "Buscando…";
+  try { const r = (await tienda({search: q, per_page: 30})).map(prod); window.PRECIOS?.registrar(r); guardadoRes = r; pintarRes(r); $("msgQ").textContent = r.length ? "" : "Sin resultados."; }
+  catch (e) {
+    const c = window.PRECIOS ? PRECIOS.buscar(q) : [];
+    if (c.length) { guardadoRes = c; pintarRes(c); $("msgQ").className = "msg"; $("msgQ").textContent = "No pude hablar con la tienda: te muestro productos que ya consultaste, con el precio de la última vez."; }
+    else { $("msgQ").className = "msg err"; $("msgQ").textContent = errTienda(e); }
+  }
+};
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") $("bBuscar").click(); });
+$("res").addEventListener("click", async e => {
+  if (e.target.dataset.volver) return pintarRes(guardadoRes);
+  const i = e.target.dataset.p; if (i === undefined) return;
+  const p = ultimos[i];
+  if (p.variable) {
+    $("msgQ").className = "msg"; $("msgQ").textContent = "Cargando medidas…";
+    try {
+      const vs = (await tienda({type: "variation", parent: p.id, per_page: 100})).map(v => {
+        const d = prod(v), at = (v.attributes || []).filter(a => a.value).map(a => { const n = dec(String(a.name || "")), x = dec(String(a.value)); return n && !x.toLowerCase().startsWith(n.toLowerCase()) ? n + ": " + x : x; }).join(", ");
+        d.parent = p.id; d.nombre = at && !d.nombre.includes(at) ? (d.nombre || p.nombre) + " - " + at : d.nombre || p.nombre; d.variable = false; d.imagen = d.imagen || p.imagen;
+        if (!at && v.sku) d.nombre += " [cód. " + v.sku + "]"; return d;
+      }).sort((a, b) => (a.precio ?? 1e15) - (b.precio ?? 1e15));
+      window.PRECIOS?.registrar(vs); pintarRes(vs, true); $("msgQ").textContent = "";
+    } catch (er) {
+      const c = window.PRECIOS ? PRECIOS.variantes(p.id) : [];
+      if (c.length) { pintarRes(c, true); $("msgQ").className = "msg"; $("msgQ").textContent = "Sin conexión: te muestro las medidas que ya consultaste."; }
+      else { $("msgQ").className = "msg err"; $("msgQ").textContent = errTienda(er); }
+    }
+  } else if (p.precio != null) {
+    P.lineas.push({id: p.id, parent: p.parent, nombre: p.nombre, url: p.url, cantidad: 1, precio: p.precio, imagen: p.imagen, fecha: p.fecha || hoy(), descuento: 0});
+    pintarLineas(); pintarTotales(); persistir(); $("msgQ").textContent = "Agregado: " + p.nombre;
+  }
+});
+$("bManual").onclick = () => { P.lineas.push({id: 0, parent: 0, nombre: "", cantidad: 1, precio: 0, descuento: 0}); pintarLineas(); pintarTotales(); persistir();
+  const n = document.querySelector(".lin:last-child .nom"); if (n) { n.contentEditable = "true"; n.focus(); n.addEventListener("input", () => { P.lineas[P.lineas.length - 1].nombre = n.textContent; persistir(); }); } };
+$("bAct").onclick = async () => {
+  const tienda_ = P.lineas.filter(l => l.id); if (!tienda_.length) { $("msgL").textContent = "No hay ítems de la tienda para actualizar."; return; }
+  $("msgL").className = "msg"; $("msgL").textContent = "Consultando precios…";
+  const nuevos = {}; let fallo = 0;
+  try {
+    const simples = tienda_.filter(l => !l.parent).map(l => l.id);
+    if (simples.length) for (const p of await tienda({include: simples.join(","), per_page: 100})) nuevos[p.id] = prod(p).precio;
+    for (const par of [...new Set(tienda_.filter(l => l.parent).map(l => l.parent))])
+      for (const v of await tienda({type: "variation", parent: par, per_page: 100})) nuevos[v.id] = prod(v).precio;
+  } catch (e) { $("msgL").className = "msg err"; $("msgL").textContent = errTienda(e); return; }
+  let cambios = 0;
+  for (const l of tienda_) { const n = nuevos[l.id]; if (n == null) { fallo++; continue; } if (n !== l.precio) cambios++; l.precio = n; l.fecha = hoy(); }
+  window.PRECIOS?.registrar(tienda_.filter(l => nuevos[l.id] != null).map(l => ({id: l.id, parent: l.parent, nombre: l.nombre, url: l.url, precio: nuevos[l.id]})));
+  pintarLineas(); pintarTotales(); persistir();
+  $("msgL").textContent = `Listo: ${cambios} precio(s) cambiaron.` + (fallo ? ` ${fallo} no se encontraron en la tienda.` : "");
+};
+
+/* ---------- guardar / abrir / exportar ---------- */
+const clave = n => "lda_p_" + n;
+function guardar() {
+  if (!P.numero) { emp.ultimo_numero++; P.numero = String(emp.ultimo_numero).padStart(4, "0"); guardarLS("lda_empresa", emp); }
+  P.fecha = P.fecha || hoy();
+  const ok = guardarLS(clave(P.numero), P); persistir(); pintarTodo();
+  $("msgG").className = "msg" + (ok ? "" : " err"); $("msgG").textContent = ok ? "Guardado como N° " + P.numero + " en este dispositivo." : "No se pudo guardar (almacenamiento lleno o bloqueado). Exportá el .json.";
+}
+$("bGuardar").onclick = guardar;
+$("bNuevo").onclick = () => { if (P.lineas.length && !confirm("Se va a empezar un presupuesto vacío. Lo que no guardaste se pierde. ¿Seguir?")) return; P = nuevoPres(); persistir(); pintarTodo(); };
+function guardados() { const o = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("lda_p_")) { const p = leerLS(k, null); if (p) o.push(p); } } return o.sort((a, b) => String(b.numero).localeCompare(String(a.numero))); }
+function pintarLista() {
+  const q = $("fq").value.trim().toLowerCase(), fe = $("fe").value;
+  const g = guardados().filter(p => (!fe || p.estado === fe) && (!q || [p.numero, p.cliente, p.obra].join(" ").toLowerCase().includes(q)));
+  $("lista").innerHTML = g.length ? g.map(p => `<div class="pr"><div>N° ${ESC(p.numero)} · ${ESC(p.cliente || "sin cliente")}<br><small class="msg">${ESC(p.obra || "")} · ${ESC(p.estado || "borrador")} · $ ${fmt(calcular(p.lineas || [], Object.assign(nuevoPres().config, p.config || {})).total)}</small></div>
+    <div class="row"><button class="mini" data-abrir="${ESC(p.numero)}">Abrir</button><button class="sec mini" data-borrar="${ESC(p.numero)}">Borrar</button></div></div>`).join("") : '<div class="msg">No hay presupuestos que coincidan.</div>';
+}
+$("bLista").onclick = () => { pintarLista(); $("dLista").showModal(); };
+$("fq").addEventListener("input", pintarLista); $("fe").addEventListener("change", pintarLista);
+$("lista").addEventListener("click", e => {
+  const a = e.target.dataset.abrir, b = e.target.dataset.borrar;
+  if (a) { P = Object.assign(nuevoPres(), leerLS(clave(a), {})); P.config = Object.assign(nuevoPres().config, P.config); persistir(); pintarTodo(); $("dLista").close(); }
+  if (b && confirm("¿Borrar el presupuesto N° " + b + "?")) { localStorage.removeItem(clave(b)); pintarLista(); }
+});
+const descargar = (nombre, txt, tipo) => { const u = URL.createObjectURL(new Blob([txt], {type: tipo})), a = document.createElement("a"); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); };
+$("bExp").onclick = () => descargar(`presupuesto_${P.numero || "borrador"}.json`, JSON.stringify(Object.assign({version_app: "web-" + self.APP_VERSION}, P), null, 2), "application/json");
+$("bImp").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!Array.isArray(d.lineas)) throw new Error("no tiene líneas");
+    P = Object.assign(nuevoPres(), d); P.config = Object.assign(nuevoPres().config, d.config || {});
+    P.lineas = P.lineas.map(l => ({descuento: 0, ...l, cantidad: Number(l.cantidad) || 0, precio: Number(l.precio) || 0}));
+    persistir(); pintarTodo(); $("msgG").className = "msg"; $("msgG").textContent = "Importado. Tocá Guardar para dejarlo en este dispositivo.";
+  } catch (e) { $("msgG").className = "msg err"; $("msgG").textContent = "No pude leer ese archivo: " + e.message; }
+  $("file").value = "";
+};
+
+/* ---------- PDF (imprimir) y compartir ---------- */
+function valido() { const [d, m, a] = (P.fecha || hoy()).split("/").map(Number); const n = parseInt(emp.validez_dias, 10); if (!(n > 0) || !d) return ""; return new Date(a, m - 1, d + n).toLocaleDateString("es-AR"); }
+$("bPdf").onclick = () => {
+  const t = calcular(P.lineas, P.config), v = valido(), hay = P.lineas.some(l => pct(l.descuento) > 0), fila = (a, b, bold) => `<tr><td></td><td colspan="${hay ? 3 : 2}" class="d">${bold ? "<b>" : ""}${a}${bold ? "</b>" : ""}</td><td class="d">${bold ? "<b>" : ""}$ ${b}${bold ? "</b>" : ""}</td></tr>`;
+  $("hoja").innerHTML = `<img class="wm" src="icon-512.png" alt=""><div class="c"><img src="icon-192.png" alt=""><div style="flex:1"><div style="font-size:20px;font-weight:700">${ESC(emp.negocio || "Presupuesto")}</div><div>${ESC(emp.contacto)}</div></div>
+    <div class="d"><b>PRESUPUESTO${P.numero ? " N° " + ESC(P.numero) : ""}</b><br>Fecha: ${ESC(P.fecha)}${v ? "<br>Válido hasta: " + v : ""}</div></div>
+    <p><b>Cliente:</b> ${ESC(P.cliente || "-")}<br><b>Obra:</b> ${ESC(P.obra || "-")}</p>
+    <table><tr><th>Material</th><th class="d">Cant.</th><th class="d">Precio unit.</th>${hay ? '<th class="d">Desc.</th>' : ""}<th class="d">Subtotal</th></tr>
+    ${P.lineas.map(l => `<tr><td>${ESC(l.nombre)}</td><td class="d">${String(l.cantidad).replace(".", ",")}</td><td class="d">$ ${fmt(cent(l.precio))}</td>${hay ? `<td class="d">${pct(l.descuento) ? pct(l.descuento) + " %" : ""}</td>` : ""}<td class="d">$ ${fmt(subLinea(l))}</td></tr>`).join("")}
+    ${fila("Materiales (sin IVA)", fmt(t.mat))}${fila("Margen", fmt(t.margen))}${fila("Mano de obra", fmt(t.mano))}${t.descuento ? fila("Descuento", "-" + fmt(t.descuento)) : ""}${fila("IVA " + t.ivaPct + " %", fmt(t.iva))}${fila("TOTAL", fmt(t.total), true)}${t.senia ? fila("Seña", fmt(t.senia)) + fila("Saldo", fmt(t.saldo)) : ""}</table>
+    <p style="color:#555">${ESC(emp.condiciones)}</p>${window.anexoHTML ? anexoHTML() : ""}`;
+  const tit = document.title; document.title = `Presupuesto ${P.numero || ""} ${P.cliente || ""}`.trim(); window.print(); setTimeout(() => document.title = tit, 500);
+};
+$("bWa").onclick = async () => {
+  const t = calcular(P.lineas, P.config);
+  const txt = `*${emp.negocio} — Presupuesto${P.numero ? " N° " + P.numero : ""}*\nCliente: ${P.cliente || "-"}\nObra: ${P.obra || "-"}\n\n` + P.lineas.map(l => `• ${l.nombre} x ${String(l.cantidad).replace(".", ",")} = $ ${fmt(subLinea(l))}`).join("\n") + `\n\n*TOTAL: $ ${fmt(t.total)}* (IVA incluido)` + (t.senia ? `\nSeña: $ ${fmt(t.senia)} · Saldo: $ ${fmt(t.saldo)}` : "") + (emp.condiciones ? "\n\n" + emp.condiciones : "");
+  if (navigator.share) { try { await navigator.share({text: txt}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+};
+
+/* ---------- ajustes del negocio ---------- */
+$("bConf").onclick = () => { $("eNeg").value = emp.negocio; $("eCon").value = emp.contacto; $("eVal").value = emp.validez_dias; $("eCnd").value = emp.condiciones; $("eViejo").value = emp.dias_viejo; $("dConf").showModal(); };
+$("bConfOk").onclick = () => { emp.negocio = $("eNeg").value.trim(); emp.contacto = $("eCon").value.trim(); emp.validez_dias = parseInt($("eVal").value, 10) || 0; emp.condiciones = $("eCnd").value.trim(); emp.dias_viejo = parseInt($("eViejo").value, 10) || 0; guardarLS("lda_empresa", emp); $("dConf").close(); pintarLineas(); };
+
+pintarTodo();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
