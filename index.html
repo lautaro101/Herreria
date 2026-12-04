@@ -62,7 +62,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     </div>
   </section>
   <section style="margin-top:12px">
-    <h2>Buscar material (Centro Sider)</h2>
+    <h2>Buscar material (<span id="provTxt">Centro Sider</span>)</h2>
     <div class="row"><input id="q" placeholder="Ej: caño estructural 40x40" enterkeyhint="search"><button id="bBuscar">Buscar</button></div>
     <div class="msg" id="msgQ"></div><div id="res"></div>
     <button class="sec" id="bManual" style="margin-top:6px">+ Ítem manual</button>
@@ -101,6 +101,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <label style="margin-top:8px">Validez (días)</label><input id="eVal" inputmode="numeric">
   <label style="margin-top:8px">Condiciones</label><textarea id="eCnd" rows="3"></textarea>
   <label style="margin-top:8px">Marcar precios viejos (días)</label><input id="eViejo" inputmode="numeric">
+  <label style="margin-top:8px">Proveedor para buscar precios</label><select id="eProv"></select><div class="msg">Solo cambia dónde se busca. Los materiales ya agregados siguen consultando a su proveedor al «Actualizar precios».</div>
   <label style="margin-top:8px">Proxy de la tienda (opcional)</label><input id="ePx" placeholder="https://tu-proxy.tu-usuario.workers.dev" inputmode="url" autocapitalize="off"><div class="row" style="margin-top:6px"><button class="sec mini" id="bProbar">Probar conexión con la tienda</button></div><div class="msg" id="pxMsg"></div>
   <h2 style="margin-top:14px">Precios recordados</h2><div class="msg" id="cacheInfo"></div><div class="row"><button class="sec mini" id="cExp">Exportar precios</button><button class="sec mini" id="cImp">Importar precios</button><input type="file" id="cFile" accept=".json,application/json" hidden></div>
   <div class="row" style="margin-top:10px"><button id="bConfOk">Guardar</button><button class="sec" onclick="this.closest('dialog').close()">Cancelar</button></div>
@@ -115,7 +116,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script src="ayuda.js" defer></script>
 <script>
 "use strict";
-const API = "https://centrosider.com.ar/wp-json/wc/store/v1/products";
+/* Proveedores: para sumar otro (tienda WooCommerce) alcanza con agregarlo acá y en worker.js / proxy-cloudflare-worker.js. */
+const TIENDAS = {
+  centrosider: {nombre: "Centro Sider", dominio: "centrosider.com.ar", api: "https://centrosider.com.ar/wp-json/wc/store/v1/products", local: "api/productos"},
+  ferroscarp: {nombre: "Ferroscarp", dominio: "ferroscarp.com.ar", api: "https://ferroscarp.com.ar/wp-json/wc/store/v1/products", local: "api/productos/ferroscarp"}
+};
+const tiendaDe = l => (l && TIENDAS[l.tienda]) ? l.tienda : "centrosider";   // los ítems viejos (sin campo) son de Centro Sider
+const tiendaAct = () => TIENDAS[emp.tienda] ? emp.tienda : "centrosider";   // proveedor elegido en ⚙
 const $ = id => document.getElementById(id);
 const ESC = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const guardarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -133,7 +140,7 @@ const fmt = c => (c / 100).toLocaleString("es-AR", {minimumFractionDigits: 2, ma
 const cent = n => Math.round((n + Number.EPSILON) * 100);
 const pct = t => { const v = num(t); return isFinite(v) ? Math.min(Math.max(v, 0), 100) : 0; };
 const SEL = new Set();   // líneas tildadas para armar un combo
-const fotoDe = l => l.imagen || (window.PRECIOS && PRECIOS.img(l.id)) || "";
+const fotoDe = l => l.imagen || (window.PRECIOS && PRECIOS.img(l.id, tiendaDe(l))) || "";
 const imgTag = (u, nom, ch) => u ? `<img class="th" loading="lazy" referrerpolicy="no-referrer" src="${ESC(u)}" data-foto="${ESC(u)}" data-nom="${ESC(nom)}" alt="Foto de ${ESC(nom)}" onerror="this.style.display='none'">` : "";
 const hoy = () => new Date().toLocaleDateString("es-AR", {day: "2-digit", month: "2-digit", year: "numeric"});
 const subLinea = l => cent(l.cantidad * l.precio * (1 - pct(l.descuento) / 100));
@@ -153,7 +160,7 @@ function calcular(lineas, c) {
 }
 
 /* ---------- estado ---------- */
-const EMP0 = {negocio: "Herrería L.D.A", contacto: "", validez_dias: 7, condiciones: "Presupuesto sujeto a variación de precios de los materiales.", dias_viejo: 7, ultimo_numero: 0};
+const EMP0 = {negocio: "Herrería L.D.A", contacto: "", validez_dias: 7, condiciones: "Presupuesto sujeto a variación de precios de los materiales.", dias_viejo: 7, ultimo_numero: 0, tienda: "centrosider"};
 let emp = Object.assign({}, EMP0, leerLS("lda_empresa", {}));
 const nuevoPres = () => ({numero: null, estado: "borrador", cliente: "", obra: "", fecha: hoy(), lineas: [],
   config: {iva: "21", margen: "0", mano_obra: "0", incluye_iva: true, descuento: "0", senia: "0"}});
@@ -181,7 +188,7 @@ function pintarLineas() {
     <button class="sec mini" data-del="${i}" aria-label="Quitar">✕</button></div>
     <div class="sub" data-sub="${i}">$ ${fmt(subLinea(l))}</div>
     <div class="row"><button class="sec mini" data-cortes="${i}">Cortes de barras</button><button class="sec mini" data-chapas="${i}">Chapas</button><button class="sec mini" data-medidas="${i}">Por medidas</button>${l.id ? `<button class="sec mini" data-hist="${i}">Historial de precio</button>` : ""}</div>
-    ${l.id ? `<small class="${viejo ? "viejo" : ""}">Precio de la tienda${l.fecha ? " al " + ESC(l.fecha) : ""}${viejo ? " — puede estar desactualizado" : ""}</small>` : "<small>Precio manual</small>"}</div>`;
+    ${l.id ? `<small class="${viejo ? "viejo" : ""}">Precio de ${ESC(TIENDAS[tiendaDe(l)].nombre)}${l.fecha ? " al " + ESC(l.fecha) : ""}${viejo ? " — puede estar desactualizado" : ""}</small>` : "<small>Precio manual</small>"}</div>`;
   }).join("") : '<div class="msg">Todavía no hay materiales. Buscá uno arriba o cargá un ítem manual.</div>';
 }
 function pintarTodo() {
@@ -209,20 +216,25 @@ $("moig").addEventListener("change", () => { P.config.mo_igual_materiales = $("m
 for (const [id, k] of [["cliente", "cliente"], ["obra", "obra"], ["estado", "estado"]]) $(id).addEventListener("input", () => { P[k] = $(id).value; persistir(); });
 
 /* ---------- tienda ---------- */
-const LOCAL = "api/productos";   // intermediario del mismo sitio (Cloudflare): ver README
-let viaLocal = /\.(workers|pages)\.dev$/.test(location.hostname);
+const HOST_CF = /\.(workers|pages)\.dev$/.test(location.hostname), viaLocal = {};   // por proveedor: ¿conviene probar primero el intermediario del sitio?
 async function pedirA(base, q) {
   const r = await fetch(base + "?" + q, {headers: {Accept: "application/json"}});
   if (!r.ok) throw new Error("HTTP " + r.status);
   const d = await r.json(); if (!Array.isArray(d)) throw new Error("respuesta inesperada");
   return d;
 }
-async function tienda(params) {
-  const q = new URLSearchParams(params), prox = (emp.proxy || "").trim().replace(/[?\/]+$/, "");
-  if (prox) return pedirA(prox, q);                                   // proxy escrito a mano en ⚙
+function verificar(d, T) {                   // un proxy viejo (sin soporte de proveedores) contestaría siempre con Centro Sider: se detecta por la dirección de los productos
+  const u = d.length && d[0] && d[0].permalink;
+  if (u && !String(u).includes(T.dominio)) { const e = new Error("respuesta de otra tienda"); e.otraTienda = true; throw e; }
+  return d;
+}
+async function tienda(params, t = tiendaAct()) {
+  const T = TIENDAS[t], q = new URLSearchParams(params), prox = (emp.proxy || "").trim().replace(/[?\/]+$/, "");
+  if (prox) { if (t !== "centrosider") q.set("tienda", t); return verificar(await pedirA(prox, q), T); }   // proxy escrito a mano en ⚙
+  const local = t in viaLocal ? viaLocal[t] : HOST_CF;
   let errApi = null, errAny = null;
-  for (const b of viaLocal ? [LOCAL, API] : [API, LOCAL]) {           // directo a la tienda o por el intermediario del sitio
-    try { const d = await pedirA(b, q); viaLocal = b === LOCAL; return d; } catch (e) { errAny = errAny || e; if (b === API) errApi = e; }
+  for (const b of local ? [T.local, T.api] : [T.api, T.local]) {      // directo a la tienda o por el intermediario del sitio
+    try { const d = verificar(await pedirA(b, q), T); viaLocal[t] = b === T.local; return d; } catch (e) { errAny = errAny || e; if (b === T.api) errApi = e; }
   }
   throw errApi || errAny;
 }
@@ -234,11 +246,12 @@ function prod(p) {
   return {id: p.id, parent: p.parent || 0, nombre: dec(p.name), url: p.permalink || "", imagen: im ? (im.thumbnail || im.src).replace(/^http:/, "https:") : "", precio: monto(pr.price, m),
     desde: monto((pr.price_range || {}).min_amount, m), hasta: monto((pr.price_range || {}).max_amount, m), variable: p.type === "variable" || !!(p.variations && p.variations.length)};
 }
+const prodT = t => p => Object.assign(prod(p), {tienda: t});
 const sinHtml = t => dec(String(t ?? "").replace(/<[^>]+>/g, " ")).trim();
 const RE_ESP = /(?:espesor|esp\.?)\s*(?:de\s+pared)?\s*[:=\-]?\s*(\d+(?:[.,]\d+)?\s*(?:mm|milimetros|milímetros|"|pulg)?)/i;
-async function terminosPadre(id) {          // la tienda a veces da "3-2-mm" en la variante; el nombre real ("3,2 mm") está en el producto
+async function terminosPadre(id, t) {          // la tienda a veces da "3-2-mm" en la variante; el nombre real ("3,2 mm") está en el producto
   const out = {};
-  try { for (const p of await tienda({include: String(id), per_page: 1})) for (const a of p.attributes || []) { const m = {}; for (const t of a.terms || []) if (t && t.slug) m[t.slug] = dec(String(t.name || t.slug)); out[String(a.name || "").trim().toLowerCase()] = m; } } catch (e) { /* sin esto se usa el valor tal cual */ }
+  try { for (const p of await tienda({include: String(id), per_page: 1}, t)) for (const a of p.attributes || []) { const m = {}; for (const t of a.terms || []) if (t && t.slug) m[t.slug] = dec(String(t.name || t.slug)); out[String(a.name || "").trim().toLowerCase()] = m; } } catch (e) { /* sin esto se usa el valor tal cual */ }
   return out;
 }
 function valorLindo(nom, val, term) {
@@ -259,9 +272,11 @@ function atributosVariante(v, term) {       // «Espesor: 3,2 mm», «Largo: 6 m
   return out;
 }
 let ultimos = [];
-const errTienda = e => !navigator.onLine ? "No hay conexión a internet. Podés cargar ítems a mano o buscar entre los productos ya consultados."
-  : e instanceof TypeError ? "El navegador no pudo traer los precios de la tienda: lo más probable es que la tienda no permita pedidos desde otras páginas (lo que Python en la PC no necesita). Configurá el proxy en ⚙ (Ayuda → «Si no puedo consultar la tienda»). Mientras tanto podés cargar ítems a mano."
-  : "La tienda respondió con un error (" + e.message + "). Probá de nuevo en un rato."
+const errTienda = (e, t = tiendaAct()) => { const n = TIENDAS[t].nombre;
+  return !navigator.onLine ? "No hay conexión a internet. Podés cargar ítems a mano o buscar entre los productos ya consultados."
+  : e && e.otraTienda ? "El proxy que cargaste en ⚙ devolvió productos de otra tienda, no de " + n + ". Actualizá ese Worker con el archivo proxy-cloudflare-worker.js nuevo (o borrá el proxy si la página está en Cloudflare)."
+  : e instanceof TypeError ? "El navegador no pudo traer los precios de " + n + ": lo más probable es que la tienda no permita pedidos desde otras páginas (lo que Python en la PC no necesita). Configurá el proxy en ⚙ (Ayuda → «Si no puedo consultar la tienda»). Mientras tanto podés cargar ítems a mano."
+  : n + " respondió con un error (" + e.message + "). Probá de nuevo en un rato."; };
 function pintarRes(items, volver) {
   ultimos = items;
   $("res").innerHTML = (volver ? '<button class="sec mini" data-volver="1">← Volver a resultados</button>' : "") + items.map((p, i) => `<div class="res"><div class="rl">${imgTag(p.imagen, p.nombre)}<div>${ESC(p.nombre)}<br><small>${p.variable ? "Varias medidas" + (p.desde ? " · desde $ " + fmt(cent(p.desde)) : "") : p.precio != null ? "$ " + fmt(cent(p.precio))   : "sin precio"}</small></div></div>
@@ -270,39 +285,40 @@ function pintarRes(items, volver) {
 let guardadoRes = [];
 $("bBuscar").onclick = async () => {
   const q = $("q").value.trim(); if (!q) return;
-  $("msgQ").className = "msg"; $("msgQ").textContent = "Buscando…";
-  try { const r = (await tienda({search: q, per_page: 30})).map(prod); window.PRECIOS?.registrar(r); guardadoRes = r; pintarRes(r); $("msgQ").textContent = r.length ? "" : "Sin resultados."; }
+  const t = tiendaAct(), T = TIENDAS[t];
+  $("msgQ").className = "msg"; $("msgQ").textContent = "Buscando en " + T.nombre + "…";
+  try { const r = (await tienda({search: q, per_page: 30}, t)).map(prodT(t)); window.PRECIOS?.registrar(r); guardadoRes = r; pintarRes(r); $("msgQ").textContent = r.length ? "" : "Sin resultados en " + T.nombre + "."; }
   catch (e) {
-    const c = window.PRECIOS ? PRECIOS.buscar(q) : [];
-    if (c.length) { guardadoRes = c; pintarRes(c); $("msgQ").className = "msg"; $("msgQ").textContent = "No pude hablar con la tienda: te muestro productos que ya consultaste, con el precio de la última vez."; }
-    else { $("msgQ").className = "msg err"; $("msgQ").textContent = errTienda(e); }
+    const c = window.PRECIOS ? PRECIOS.buscar(q, 30, t) : [];
+    if (c.length) { guardadoRes = c; pintarRes(c); $("msgQ").className = "msg"; $("msgQ").textContent = "No pude hablar con " + T.nombre + ": te muestro productos que ya consultaste, con el precio de la última vez."; }
+    else { $("msgQ").className = "msg err"; $("msgQ").textContent = errTienda(e, t); }
   }
 };
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") $("bBuscar").click(); });
 $("res").addEventListener("click", async e => {
   if (e.target.dataset.volver) return pintarRes(guardadoRes);
   const i = e.target.dataset.p; if (i === undefined) return;
-  const p = ultimos[i];
+  const p = ultimos[i], t = p.tienda || "centrosider";
   if (p.variable) {
     $("msgQ").className = "msg"; $("msgQ").textContent = "Cargando medidas…";
     try {
-      const crudas = await tienda({type: "variation", parent: p.id, per_page: 100}), term = crudas.length ? await terminosPadre(p.id) : {};
+      const crudas = await tienda({type: "variation", parent: p.id, per_page: 100}, t), term = crudas.length ? await terminosPadre(p.id, t) : {};
       const vs = crudas.map(v => {
         const d = prod(v), base = d.nombre || p.nombre;
         const extra = atributosVariante(v, term).filter(a => !base.toLowerCase().includes((a.includes(":") ? a.slice(a.indexOf(":") + 1) : a).trim().toLowerCase()));
-        d.parent = p.id; d.variable = false; d.imagen = d.imagen || p.imagen;
+        d.parent = p.id; d.variable = false; d.tienda = t; d.imagen = d.imagen || p.imagen;
         if (extra.length) d.nombre = base + " - " + extra.join(", ");
         else { d.nombre = base; if (v.sku) d.nombre += " [cód. " + v.sku + "]"; }
         return d;
       }).sort((a, b) => (a.precio == null) - (b.precio == null) || (a.precio || 0) - (b.precio || 0) || a.nombre.localeCompare(b.nombre));
       window.PRECIOS?.registrar(vs); pintarRes(vs, true); $("msgQ").textContent = "";
     } catch (er) {
-      const c = window.PRECIOS ? PRECIOS.variantes(p.id) : [];
+      const c = window.PRECIOS ? PRECIOS.variantes(p.id, t) : [];
       if (c.length) { pintarRes(c, true); $("msgQ").className = "msg"; $("msgQ").textContent = "Sin conexión: te muestro las medidas que ya consultaste."; }
-      else { $("msgQ").className = "msg err"; $("msgQ").textContent = errTienda(er); }
+      else { $("msgQ").className = "msg err"; $("msgQ").textContent = errTienda(er, t); }
     }
   } else if (p.precio != null) {
-    P.lineas.push({id: p.id, parent: p.parent, nombre: p.nombre, url: p.url, cantidad: 1, precio: p.precio, imagen: p.imagen, fecha: p.fecha || hoy(), descuento: 0});
+    P.lineas.push(Object.assign({id: p.id, parent: p.parent, nombre: p.nombre, url: p.url, cantidad: 1, precio: p.precio, imagen: p.imagen, fecha: p.fecha || hoy(), descuento: 0}, t !== "centrosider" ? {tienda: t} : {}));
     pintarLineas(); pintarTotales(); persistir(); $("msgQ").textContent = "Agregado: " + p.nombre;
   }
 });
@@ -311,18 +327,23 @@ $("bManual").onclick = () => { P.lineas.push({id: 0, parent: 0, nombre: "", cant
 $("bAct").onclick = async () => {
   const tienda_ = P.lineas.filter(l => l.id); if (!tienda_.length) { $("msgL").textContent = "No hay ítems de la tienda para actualizar."; return; }
   $("msgL").className = "msg"; $("msgL").textContent = "Consultando precios…";
-  const nuevos = {}; let fallo = 0;
-  try {
-    const simples = tienda_.filter(l => !l.parent).map(l => l.id);
-    if (simples.length) for (const p of await tienda({include: simples.join(","), per_page: 100})) nuevos[p.id] = prod(p).precio;
-    for (const par of [...new Set(tienda_.filter(l => l.parent).map(l => l.parent))])
-      for (const v of await tienda({type: "variation", parent: par, per_page: 100})) nuevos[v.id] = prod(v).precio;
-  } catch (e) { $("msgL").className = "msg err"; $("msgL").textContent = errTienda(e); return; }
-  let cambios = 0;
-  for (const l of tienda_) { const n = nuevos[l.id]; if (n == null) { fallo++; continue; } if (n !== l.precio) cambios++; l.precio = n; l.fecha = hoy(); }
-  window.PRECIOS?.registrar(tienda_.filter(l => nuevos[l.id] != null).map(l => ({id: l.id, parent: l.parent, nombre: l.nombre, url: l.url, precio: nuevos[l.id]})));
+  const nuevos = {}, caidas = [];                                     // cada ítem se consulta en SU proveedor
+  for (const t of Object.keys(TIENDAS)) {
+    const ls = tienda_.filter(l => tiendaDe(l) === t); if (!ls.length) continue;
+    try {
+      const simples = ls.filter(l => !l.parent).map(l => l.id);
+      if (simples.length) for (const p of await tienda({include: simples.join(","), per_page: 100}, t)) nuevos[t + ":" + p.id] = prod(p).precio;
+      for (const par of [...new Set(ls.filter(l => l.parent).map(l => l.parent))])
+        for (const v of await tienda({type: "variation", parent: par, per_page: 100}, t)) nuevos[t + ":" + v.id] = prod(v).precio;
+    } catch (e) { caidas.push({t, e}); }
+  }
+  if (caidas.length && !Object.keys(nuevos).length) { $("msgL").className = "msg err"; $("msgL").textContent = errTienda(caidas[0].e, caidas[0].t); return; }
+  let cambios = 0, fallo = 0;
+  for (const l of tienda_) { const t = tiendaDe(l), n = nuevos[t + ":" + l.id]; if (n == null) { if (!caidas.some(c => c.t === t)) fallo++; continue; } if (n !== l.precio) cambios++; l.precio = n; l.fecha = hoy(); }
+  window.PRECIOS?.registrar(tienda_.filter(l => nuevos[tiendaDe(l) + ":" + l.id] != null).map(l => ({id: l.id, parent: l.parent, nombre: l.nombre, url: l.url, tienda: tiendaDe(l), precio: nuevos[tiendaDe(l) + ":" + l.id]})));
   pintarLineas(); pintarTotales(); persistir();
-  $("msgL").textContent = `Listo: ${cambios} precio(s) cambiaron.` + (fallo ? ` ${fallo} no se encontraron en la tienda.` : "");
+  $("msgL").className = "msg" + (caidas.length ? " err" : "");
+  $("msgL").textContent = `Listo: ${cambios} precio(s) cambiaron.` + (fallo ? ` ${fallo} no se encontraron en la tienda.` : "") + caidas.map(c => ` No pude consultar ${TIENDAS[c.t].nombre}: sus precios quedaron como estaban (${c.e && c.e.otraTienda ? "revisá el proxy de ⚙" : c.e.message}).`).join("");
 };
 
 /* ---------- guardar / abrir / exportar ---------- */
@@ -384,15 +405,21 @@ $("bWa").onclick = async () => {
 };
 
 /* ---------- ajustes del negocio ---------- */
-$("bConf").onclick = () => { $("eNeg").value = emp.negocio; $("eCon").value = emp.contacto; $("eVal").value = emp.validez_dias; $("eCnd").value = emp.condiciones; $("eViejo").value = emp.dias_viejo; $("ePx").value = emp.proxy || ""; $("pxMsg").textContent = ""; $("dConf").showModal(); };
-$("bConfOk").onclick = () => { emp.negocio = $("eNeg").value.trim(); emp.contacto = $("eCon").value.trim(); emp.validez_dias = parseInt($("eVal").value, 10) || 0; emp.condiciones = $("eCnd").value.trim(); emp.dias_viejo = parseInt($("eViejo").value, 10) || 0; emp.proxy = $("ePx").value.trim(); guardarLS("lda_empresa", emp); $("dConf").close(); pintarLineas(); };
+$("bConf").onclick = () => { $("eNeg").value = emp.negocio; $("eCon").value = emp.contacto; $("eVal").value = emp.validez_dias; $("eCnd").value = emp.condiciones; $("eViejo").value = emp.dias_viejo; $("ePx").value = emp.proxy || ""; $("eProv").value = tiendaAct(); $("pxMsg").textContent = ""; $("dConf").showModal(); };
+$("bConfOk").onclick = () => { emp.negocio = $("eNeg").value.trim(); emp.contacto = $("eCon").value.trim(); emp.validez_dias = parseInt($("eVal").value, 10) || 0; emp.condiciones = $("eCnd").value.trim(); emp.dias_viejo = parseInt($("eViejo").value, 10) || 0; emp.proxy = $("ePx").value.trim();
+  const antes = tiendaAct(); emp.tienda = $("eProv").value; guardarLS("lda_empresa", emp); $("dConf").close(); pintarLineas(); pintarProv();
+  if (tiendaAct() !== antes) { $("res").innerHTML = ""; guardadoRes = []; $("msgQ").className = "msg"; $("msgQ").textContent = "Ahora se busca en " + TIENDAS[tiendaAct()].nombre + "."; } };
 
-$("bProbar").onclick = async () => {   // diagnóstico: ¿llega a la tienda? (usa el proxy si hay uno escrito)
-  const m = $("pxMsg"), antes = emp.proxy; emp.proxy = $("ePx").value.trim(); m.className = "msg"; m.textContent = "Probando…";
-  try { const r = await tienda({per_page: 1}); m.textContent = "Conexión correcta: la tienda respondió (" + r.length + " producto de prueba)."; }
+$("bProbar").onclick = async () => {   // diagnóstico: ¿llega a la tienda elegida? (usa el proxy si hay uno escrito)
+  const m = $("pxMsg"), antesP = emp.proxy, antesT = emp.tienda; emp.proxy = $("ePx").value.trim(); emp.tienda = $("eProv").value;
+  const T = TIENDAS[tiendaAct()]; m.className = "msg"; m.textContent = "Probando " + T.nombre + "…";
+  try { const r = await tienda({per_page: 1}); m.textContent = "Conexión correcta con " + T.nombre + ": la tienda respondió (" + r.length + " producto de prueba)."; }
   catch (e) { m.className = "msg err"; m.textContent = errTienda(e); }
-  emp.proxy = antes;
+  emp.proxy = antesP; emp.tienda = antesT;
 };
+$("eProv").innerHTML = Object.entries(TIENDAS).map(([k, v]) => `<option value="${k}">${ESC(v.nombre)}</option>`).join("");
+const pintarProv = () => { $("provTxt").textContent = TIENDAS[tiendaAct()].nombre; };
+pintarProv();
 pintarTodo();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>

@@ -16,11 +16,13 @@ Abrí la dirección de la página en Chrome, tocá el menú ⋮ y elegí «Insta
 
 ## La búsqueda de precios
 
-El programa de escritorio le pide los precios directo a Centro Sider. Un navegador es más estricto: una página solo puede leer datos de otro sitio si ese sitio lo permite, y si no lo permite, la consulta falla.
+El programa de escritorio le pide los precios directo a la tienda (Centro Sider o Ferroscarp). Un navegador es más estricto: una página solo puede leer datos de otro sitio si ese sitio lo permite, y si no lo permite, la consulta falla.
 
-Para eso está el Worker. Cuando la página se abre desde su dirección de Cloudflare, la app le pide los precios a `/api/productos` en ese mismo sitio, y el Worker se los pide a la tienda. No hay que configurar nada.
+Para eso está el Worker. Cuando la página se abre desde su dirección de Cloudflare, la app le pide los precios a `/api/productos` (Centro Sider) o `/api/productos/ferroscarp` en ese mismo sitio, y el Worker se los pide a la tienda. No hay que configurar nada.
 
-Si la búsqueda falla, en ⚙ hay un botón «Probar conexión con la tienda» que dice qué pasa. También se puede escribir ahí la dirección de un proxy propio, por si la página está en otro hosting.
+Si la búsqueda falla, en ⚙ hay un botón «Probar conexión con la tienda» que dice qué pasa. También se puede escribir ahí la dirección de un proxy propio, por si la página está en otro hosting (si ya tenías uno de antes de la 0.9.0, pegale de nuevo el `proxy-cloudflare-worker.js` actualizado para que atienda a Ferroscarp).
+
+Para sumar otro proveedor (cualquier tienda WooCommerce) se agrega en tres lugares: `TIENDAS` en `index.html`, y `TIENDAS` en `worker.js` y en `proxy-cloudflare-worker.js`.
 
 ## Dónde se guardan los datos
 
@@ -28,7 +30,7 @@ Todo queda en el navegador de cada dispositivo: presupuestos, combos, precios re
 
 ## Qué hace
 
-- Búsqueda de materiales en Centro Sider, con variantes ordenadas por precio y fotos.
+- Búsqueda de materiales en Centro Sider o en Ferroscarp (se elige en ⚙ → «Proveedor para buscar precios»), con variantes ordenadas por precio y fotos. Cada material recuerda su proveedor y «Actualizar precios» lo consulta en su tienda.
 - Ítems manuales, descuento por ítem, IVA, margen, mano de obra (también igual a los materiales), descuento general y seña.
 - Cortes de barras, corte de chapas con dibujo y cantidad por medidas.
 - Combos, historial de precios y búsqueda sin internet.

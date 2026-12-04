@@ -2,7 +2,7 @@
    Los combos usan el mismo formato que .presupuestador_combos.json del escritorio: {nombre: [{id, parent, nombre, url, cantidad, precio, fecha}]}. */
 "use strict";
 (function () {
-  const K = "lda_combos", CAMPOS = ["id", "parent", "nombre", "url", "cantidad", "precio", "fecha"];
+  const K = "lda_combos", CAMPOS = ["id", "parent", "nombre", "url", "cantidad", "precio", "fecha", "tienda"];   // «tienda» solo aparece en ítems que no son de Centro Sider
   let CB = leerLS(K, {}); if (!CB || typeof CB !== "object" || Array.isArray(CB)) CB = {};
   const guardar = () => guardarLS(K, CB);
   const num_ = n => String(n).replace(".", ",");
@@ -23,7 +23,7 @@
   /* ----- combos ----- */
   function insertar(combo, mult) {
     for (const c of combo) {
-      const n = {descuento: 0, ...c, cantidad: c.cantidad * mult}, ex = n.id ? P.lineas.find(l => l.id === n.id) : null;
+      const n = {descuento: 0, ...c, cantidad: c.cantidad * mult}, ex = n.id ? P.lineas.find(l => l.id === n.id && tiendaDe(l) === tiendaDe(n)) : null;
       if (ex) ex.cantidad += n.cantidad; else P.lineas.push(n);
     }
   }

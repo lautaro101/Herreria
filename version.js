@@ -1,2 +1,2 @@
 /* Único lugar donde se cambia la versión (la leen la página y sw.js). */
-self.APP_VERSION = "0.8.1";
+self.APP_VERSION = "0.9.0";
