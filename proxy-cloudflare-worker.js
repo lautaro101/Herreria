@@ -4,7 +4,9 @@
    La app agrega ?tienda=ferroscarp para elegir proveedor; sin ese parámetro contesta Centro Sider. */
 const TIENDAS = {
   centrosider: "https://centrosider.com.ar/wp-json/wc/store/v1/products",
-  ferroscarp: "https://ferroscarp.com.ar/wp-json/wc/store/v1/products"
+  ferroscarp: "https://ferroscarp.com.ar/wp-json/wc/store/v1/products",
+  prensadora: "https://prensadoraquilmes.com/wp-json/wc/store/v1/products",
+  herrajescm: "https://herrajescm.com/wp-json/wc/store/v1/products"
 };
 export default {
   async fetch(req, env) {

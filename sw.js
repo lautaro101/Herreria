@@ -1,7 +1,7 @@
 /* Service worker: la app funciona sin conexión. Las consultas a la tienda NO se guardan. */
 importScripts("version.js");
 const V = "herreria-lda-v" + self.APP_VERSION;
-const SHELL = ["./", "./version.js", "./extras.js", "./precios.js", "./chapas.js", "./combos.js", "./ayuda.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const SHELL = ["./", "./version.js", "./extras.js", "./precios.js", "./chapas.js", "./combos.js", "./comparar.js", "./sync.js", "./ayuda.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"})))).then(() => self.skipWaiting()));
 });

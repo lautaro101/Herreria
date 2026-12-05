@@ -35,7 +35,7 @@ label{font-size:.78rem;color:var(--mut);display:block;margin-bottom:3px}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:560px;width:calc(100% - 24px);max-height:85vh}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 .pr{display:grid;grid-template-columns:1fr auto;gap:6px;border-top:1px solid var(--line);padding:8px 0}
-#hoja{display:none}
+#hoja{display:none}[hidden]{display:none!important}
 @media print{body>*:not(#hoja){display:none!important}#hoja{display:block;color:#000;background:#fff;font:12px/1.4 Helvetica,Arial,sans-serif;padding:0}
 #hoja .c{display:flex;gap:12px;align-items:center;border-bottom:2px solid #222;padding-bottom:8px}#hoja .c img{width:70px;height:70px}#hoja .wm{position:fixed;top:28%;left:12%;width:76%;opacity:.07;z-index:-1}
 #hoja table{width:100%;border-collapse:collapse;margin:12px 0}#hoja th{background:#f0f0f0;text-align:left}#hoja td,#hoja th{padding:5px;border-bottom:1px solid #ddd}#hoja .d{text-align:right}
@@ -64,6 +64,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <section style="margin-top:12px">
     <h2>Buscar material (<span id="provTxt">Centro Sider</span>)</h2>
     <div class="row"><input id="q" placeholder="Ej: caño estructural 40x40" enterkeyhint="search"><button id="bBuscar">Buscar</button></div>
+    <button class="sec" id="bComparar" style="margin-top:6px">Comparar en todos los proveedores</button>
     <div class="msg" id="msgQ"></div><div id="res"></div>
     <button class="sec" id="bManual" style="margin-top:6px">+ Ítem manual</button>
   </section>
@@ -88,9 +89,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </section>
   <section style="margin-top:12px">
     <h2>Guardar y enviar</h2>
+    <label style="margin:0 0 8px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="mcli" style="width:auto"> Modo cliente: el PDF y «Compartir» no muestran el margen ni el precio de la tienda</label>
     <div class="row"><button id="bGuardar">Guardar</button><button class="sec" id="bPdf">PDF / Imprimir</button><button class="sec" id="bWa">Compartir</button></div>
     <div class="row" style="margin-top:8px"><button class="sec" id="bExp">Exportar .json</button><button class="sec" id="bImp">Importar .json</button><input type="file" id="file" accept=".json,application/json" hidden></div>
     <div class="msg" id="msgG"></div>
+    <div class="row" id="rowSync" hidden style="margin-top:8px"><button class="sec mini" id="bSync">↻ Sincronizar</button><span class="msg" id="sEstado" style="flex:1 1 160px;margin:0"></span></div>
   </section>
 </div>
 </main>
@@ -103,6 +106,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <label style="margin-top:8px">Marcar precios viejos (días)</label><input id="eViejo" inputmode="numeric">
   <label style="margin-top:8px">Proveedor para buscar precios</label><select id="eProv"></select><div class="msg">Solo cambia dónde se busca. Los materiales ya agregados siguen consultando a su proveedor al «Actualizar precios».</div>
   <label style="margin-top:8px">Proxy de la tienda (opcional)</label><input id="ePx" placeholder="https://tu-proxy.tu-usuario.workers.dev" inputmode="url" autocapitalize="off"><div class="row" style="margin-top:6px"><button class="sec mini" id="bProbar">Probar conexión con la tienda</button></div><div class="msg" id="pxMsg"></div>
+  <h2 style="margin-top:14px">Sincronizar entre dispositivos</h2>
+  <div class="msg">Pasa los presupuestos guardados, los combos y la numeración entre el celu y la PC. Poné el mismo código en cada aparato (es el secreto SYNC_CLAVE que cargaste en Cloudflare: mirá el README).</div>
+  <label>Código de sincronización</label><input id="sClave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label style="margin:6px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="sAuto" style="width:auto" checked> Sincronizar solo (al abrir, al guardar y cada tanto)</label>
+  <div class="row"><button class="sec mini" id="sAhora">Sincronizar ahora</button></div><div class="msg" id="sMsg"></div>
   <h2 style="margin-top:14px">Precios recordados</h2><div class="msg" id="cacheInfo"></div><div class="row"><button class="sec mini" id="cExp">Exportar precios</button><button class="sec mini" id="cImp">Importar precios</button><input type="file" id="cFile" accept=".json,application/json" hidden></div>
   <div class="row" style="margin-top:10px"><button id="bConfOk">Guardar</button><button class="sec" onclick="this.closest('dialog').close()">Cancelar</button></div>
 </dialog>
@@ -113,13 +121,17 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script src="precios.js" defer></script>
 <script src="chapas.js" defer></script>
 <script src="combos.js" defer></script>
+<script src="comparar.js" defer></script>
+<script src="sync.js" defer></script>
 <script src="ayuda.js" defer></script>
 <script>
 "use strict";
 /* Proveedores: para sumar otro (tienda WooCommerce) alcanza con agregarlo acá y en worker.js / proxy-cloudflare-worker.js. */
 const TIENDAS = {
   centrosider: {nombre: "Centro Sider", dominio: "centrosider.com.ar", api: "https://centrosider.com.ar/wp-json/wc/store/v1/products", local: "api/productos"},
-  ferroscarp: {nombre: "Ferroscarp", dominio: "ferroscarp.com.ar", api: "https://ferroscarp.com.ar/wp-json/wc/store/v1/products", local: "api/productos/ferroscarp"}
+  ferroscarp: {nombre: "Ferroscarp", dominio: "ferroscarp.com.ar", api: "https://ferroscarp.com.ar/wp-json/wc/store/v1/products", local: "api/productos/ferroscarp"},
+  prensadora: {nombre: "Prensadora Quilmes", dominio: "prensadoraquilmes.com", api: "https://prensadoraquilmes.com/wp-json/wc/store/v1/products", local: "api/productos/prensadora"},
+  herrajescm: {nombre: "Herrajes CM", dominio: "herrajescm.com", api: "https://herrajescm.com/wp-json/wc/store/v1/products", local: "api/productos/herrajescm"}
 };
 const tiendaDe = l => (l && TIENDAS[l.tienda]) ? l.tienda : "centrosider";   // los ítems viejos (sin campo) son de Centro Sider
 const tiendaAct = () => TIENDAS[emp.tienda] ? emp.tienda : "centrosider";   // proveedor elegido en ⚙
@@ -158,12 +170,21 @@ function calcular(lineas, c) {
   const senia = Math.round(total * pct(c.senia) / 100);
   return {mat, margen, mano, descuento, base, iva: ivaM, total, senia, saldo: total - senia, ivaPct: iva};
 }
+/* Modo cliente (0.9.1): el margen se reparte dentro de cada línea, en proporción a su subtotal, así no se muestra aparte ni queda a la vista el precio de la tienda.
+   Los importes quedan sin IVA y suman exacto mat + margen: el redondeo lo absorbe la última línea con importe. */
+function repartir(lineas, c) {
+  const t = calcular(lineas, c), subs = lineas.map(subLinea), bruto = subs.reduce((a, x) => a + x, 0), meta = t.mat + t.margen;
+  if (!bruto) return subs;
+  let ult = -1; subs.forEach((x, i) => { if (x > 0) ult = i; });
+  let resto = meta;
+  return subs.map((x, i) => { const v = i === ult ? resto : Math.round(meta * x / bruto); resto -= v; return v; });
+}
 
 /* ---------- estado ---------- */
 const EMP0 = {negocio: "Herrería L.D.A", contacto: "", validez_dias: 7, condiciones: "Presupuesto sujeto a variación de precios de los materiales.", dias_viejo: 7, ultimo_numero: 0, tienda: "centrosider"};
 let emp = Object.assign({}, EMP0, leerLS("lda_empresa", {}));
 const nuevoPres = () => ({numero: null, estado: "borrador", cliente: "", obra: "", fecha: hoy(), lineas: [],
-  config: {iva: "21", margen: "0", mano_obra: "0", incluye_iva: true, descuento: "0", senia: "0"}});
+  config: {iva: "21", margen: "0", mano_obra: "0", incluye_iva: true, descuento: "0", senia: "0", modo_cliente: true}});
 let P = Object.assign(nuevoPres(), leerLS("lda_actual", {}));
 P.config = Object.assign(nuevoPres().config, P.config);
 const persistir = () => guardarLS("lda_actual", P);
@@ -193,7 +214,7 @@ function pintarLineas() {
 }
 function pintarTodo() {
   $("cliente").value = P.cliente; $("obra").value = P.obra; $("estado").value = P.estado || "borrador";
-  const c = P.config; $("iva").value = c.iva; $("margen").value = c.margen; $("mo").value = c.mano_obra; $("desc").value = c.descuento; $("senia").value = c.senia; $("incl").checked = !!c.incluye_iva; $("moig").checked = !!c.mo_igual_materiales;
+  const c = P.config; $("iva").value = c.iva; $("margen").value = c.margen; $("mo").value = c.mano_obra; $("desc").value = c.descuento; $("senia").value = c.senia; $("incl").checked = !!c.incluye_iva; $("moig").checked = !!c.mo_igual_materiales; $("mcli").checked = c.modo_cliente !== false;
   $("nro").textContent = P.numero ? "N° " + P.numero : "(sin número)";
   $("sub").textContent = "Presupuestos · v" + (self.APP_VERSION || "?");
   SEL.clear(); pintarLineas(); pintarTotales();
@@ -213,6 +234,7 @@ for (const [id, k] of [["iva", "iva"], ["margen", "margen"], ["mo", "mano_obra"]
   $(id).addEventListener("input", () => { P.config[k] = $(id).value; pintarTotales(); persistir(); });
 $("incl").addEventListener("change", () => { P.config.incluye_iva = $("incl").checked; pintarTotales(); persistir(); });
 $("moig").addEventListener("change", () => { P.config.mo_igual_materiales = $("moig").checked; pintarTotales(); persistir(); });
+$("mcli").addEventListener("change", () => { P.config.modo_cliente = $("mcli").checked; persistir(); });
 for (const [id, k] of [["cliente", "cliente"], ["obra", "obra"], ["estado", "estado"]]) $(id).addEventListener("input", () => { P[k] = $(id).value; persistir(); });
 
 /* ---------- tienda ---------- */
@@ -282,6 +304,23 @@ function pintarRes(items, volver) {
   $("res").innerHTML = (volver ? '<button class="sec mini" data-volver="1">← Volver a resultados</button>' : "") + items.map((p, i) => `<div class="res"><div class="rl">${imgTag(p.imagen, p.nombre)}<div>${ESC(p.nombre)}<br><small>${p.variable ? "Varias medidas" + (p.desde ? " · desde $ " + fmt(cent(p.desde)) : "") : p.precio != null ? "$ " + fmt(cent(p.precio))   : "sin precio"}</small></div></div>
     <button class="mini" data-p="${i}">${p.variable ? "Ver medidas" : "Agregar"}</button></div>`).join("");
 }
+async function variantesDe(p, t) {              // las medidas de un producto con variantes, ordenadas por precio
+  const crudas = await tienda({type: "variation", parent: p.id, per_page: 100}, t), term = crudas.length ? await terminosPadre(p.id, t) : {};
+  const vs = crudas.map(v => {
+    const d = prod(v), base = d.nombre || p.nombre;
+    const extra = atributosVariante(v, term).filter(a => !base.toLowerCase().includes((a.includes(":") ? a.slice(a.indexOf(":") + 1) : a).trim().toLowerCase()));
+    d.parent = p.id; d.variable = false; d.tienda = t; d.imagen = d.imagen || p.imagen;
+    if (extra.length) d.nombre = base + " - " + extra.join(", ");
+    else { d.nombre = base; if (v.sku) d.nombre += " [cód. " + v.sku + "]"; }
+    return d;
+  }).sort((a, b) => (a.precio == null) - (b.precio == null) || (a.precio || 0) - (b.precio || 0) || a.nombre.localeCompare(b.nombre));
+  return vs;
+}
+function agregarProd(p) {
+  const t = p.tienda || "centrosider";
+  P.lineas.push(Object.assign({id: p.id, parent: p.parent, nombre: p.nombre, url: p.url, cantidad: 1, precio: p.precio, imagen: p.imagen, fecha: p.fecha || hoy(), descuento: 0}, t !== "centrosider" ? {tienda: t} : {}));
+  pintarLineas(); pintarTotales(); persistir(); $("msgQ").textContent = "Agregado: " + p.nombre;
+}
 let guardadoRes = [];
 $("bBuscar").onclick = async () => {
   const q = $("q").value.trim(); if (!q) return;
@@ -302,15 +341,7 @@ $("res").addEventListener("click", async e => {
   if (p.variable) {
     $("msgQ").className = "msg"; $("msgQ").textContent = "Cargando medidas…";
     try {
-      const crudas = await tienda({type: "variation", parent: p.id, per_page: 100}, t), term = crudas.length ? await terminosPadre(p.id, t) : {};
-      const vs = crudas.map(v => {
-        const d = prod(v), base = d.nombre || p.nombre;
-        const extra = atributosVariante(v, term).filter(a => !base.toLowerCase().includes((a.includes(":") ? a.slice(a.indexOf(":") + 1) : a).trim().toLowerCase()));
-        d.parent = p.id; d.variable = false; d.tienda = t; d.imagen = d.imagen || p.imagen;
-        if (extra.length) d.nombre = base + " - " + extra.join(", ");
-        else { d.nombre = base; if (v.sku) d.nombre += " [cód. " + v.sku + "]"; }
-        return d;
-      }).sort((a, b) => (a.precio == null) - (b.precio == null) || (a.precio || 0) - (b.precio || 0) || a.nombre.localeCompare(b.nombre));
+      const vs = await variantesDe(p, t);
       window.PRECIOS?.registrar(vs); pintarRes(vs, true); $("msgQ").textContent = "";
     } catch (er) {
       const c = window.PRECIOS ? PRECIOS.variantes(p.id, t) : [];
@@ -318,8 +349,7 @@ $("res").addEventListener("click", async e => {
       else { $("msgQ").className = "msg err"; $("msgQ").textContent = errTienda(er, t); }
     }
   } else if (p.precio != null) {
-    P.lineas.push(Object.assign({id: p.id, parent: p.parent, nombre: p.nombre, url: p.url, cantidad: 1, precio: p.precio, imagen: p.imagen, fecha: p.fecha || hoy(), descuento: 0}, t !== "centrosider" ? {tienda: t} : {}));
-    pintarLineas(); pintarTotales(); persistir(); $("msgQ").textContent = "Agregado: " + p.nombre;
+    agregarProd(p);
   }
 });
 $("bManual").onclick = () => { P.lineas.push({id: 0, parent: 0, nombre: "", cantidad: 1, precio: 0, descuento: 0}); pintarLineas(); pintarTotales(); persistir();
@@ -351,7 +381,9 @@ const clave = n => "lda_p_" + n;
 function guardar() {
   if (!P.numero) { emp.ultimo_numero++; P.numero = String(emp.ultimo_numero).padStart(4, "0"); guardarLS("lda_empresa", emp); }
   P.fecha = P.fecha || hoy();
+  if (!P.uid) P.uid = (leerLS(clave(P.numero), null) || {}).uid || (window.SYNC ? SYNC.uid() : "");   // identificador para sincronizar (los de antes lo reciben acá)
   const ok = guardarLS(clave(P.numero), P); persistir(); pintarTodo();
+  if (ok && P.uid && window.SYNC) { SYNC.marca("p:" + P.uid); SYNC.pedir(); }
   $("msgG").className = "msg" + (ok ? "" : " err"); $("msgG").textContent = ok ? "Guardado como N° " + P.numero + " en este dispositivo." : "No se pudo guardar (almacenamiento lleno o bloqueado). Exportá el .json.";
 }
 $("bGuardar").onclick = guardar;
@@ -368,7 +400,7 @@ $("fq").addEventListener("input", pintarLista); $("fe").addEventListener("change
 $("lista").addEventListener("click", e => {
   const a = e.target.dataset.abrir, b = e.target.dataset.borrar;
   if (a) { P = Object.assign(nuevoPres(), leerLS(clave(a), {})); P.config = Object.assign(nuevoPres().config, P.config); persistir(); pintarTodo(); $("dLista").close(); }
-  if (b && confirm("¿Borrar el presupuesto N° " + b + "?")) { localStorage.removeItem(clave(b)); pintarLista(); }
+  if (b && confirm("¿Borrar el presupuesto N° " + b + "?")) { const d = leerLS(clave(b), null); localStorage.removeItem(clave(b)); if (d && d.uid && window.SYNC) { SYNC.borrado("p:" + d.uid); SYNC.pedir(); } pintarLista(); }
 });
 const descargar = (nombre, txt, tipo) => { const u = URL.createObjectURL(new Blob([txt], {type: tipo})), a = document.createElement("a"); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); };
 $("bExp").onclick = () => descargar(`presupuesto_${P.numero || "borrador"}.json`, JSON.stringify(Object.assign({version_app: "web-" + self.APP_VERSION}, P), null, 2), "application/json");
@@ -387,19 +419,19 @@ $("file").onchange = async () => {
 /* ---------- PDF (imprimir) y compartir ---------- */
 function valido() { const [d, m, a] = (P.fecha || hoy()).split("/").map(Number); const n = parseInt(emp.validez_dias, 10); if (!(n > 0) || !d) return ""; return new Date(a, m - 1, d + n).toLocaleDateString("es-AR"); }
 $("bPdf").onclick = () => {
-  const t = calcular(P.lineas, P.config), v = valido(), hay = P.lineas.some(l => pct(l.descuento) > 0), fila = (a, b, bold) => `<tr><td></td><td colspan="${hay ? 3 : 2}" class="d">${bold ? "<b>" : ""}${a}${bold ? "</b>" : ""}</td><td class="d">${bold ? "<b>" : ""}$ ${b}${bold ? "</b>" : ""}</td></tr>`;
+  const t = calcular(P.lineas, P.config), v = valido(), cli = P.config.modo_cliente !== false, rep = cli ? repartir(P.lineas, P.config) : [], hay = !cli && P.lineas.some(l => pct(l.descuento) > 0), fila = (a, b, bold) => `<tr><td></td><td colspan="${hay ? 3 : 2}" class="d">${bold ? "<b>" : ""}${a}${bold ? "</b>" : ""}</td><td class="d">${bold ? "<b>" : ""}$ ${b}${bold ? "</b>" : ""}</td></tr>`;
   $("hoja").innerHTML = `<img class="wm" src="icon-512.png" alt=""><div class="c"><img src="icon-192.png" alt=""><div style="flex:1"><div style="font-size:20px;font-weight:700">${ESC(emp.negocio || "Presupuesto")}</div><div>${ESC(emp.contacto)}</div></div>
     <div class="d"><b>PRESUPUESTO${P.numero ? " N° " + ESC(P.numero) : ""}</b><br>Fecha: ${ESC(P.fecha)}${v ? "<br>Válido hasta: " + v : ""}</div></div>
     <p><b>Cliente:</b> ${ESC(P.cliente || "-")}<br><b>Obra:</b> ${ESC(P.obra || "-")}</p>
-    <table><tr><th>Material</th><th class="d">Cant.</th><th class="d">Precio unit.</th>${hay ? '<th class="d">Desc.</th>' : ""}<th class="d">Subtotal</th></tr>
-    ${P.lineas.map(l => `<tr><td>${ESC(l.nombre)}</td><td class="d">${String(l.cantidad).replace(".", ",")}</td><td class="d">$ ${fmt(cent(l.precio))}</td>${hay ? `<td class="d">${pct(l.descuento) ? pct(l.descuento) + " %" : ""}</td>` : ""}<td class="d">$ ${fmt(subLinea(l))}</td></tr>`).join("")}
-    ${fila("Materiales (sin IVA)", fmt(t.mat))}${fila("Margen", fmt(t.margen))}${fila("Mano de obra", fmt(t.mano))}${t.descuento ? fila("Descuento", "-" + fmt(t.descuento)) : ""}${fila("IVA " + t.ivaPct + " %", fmt(t.iva))}${fila("TOTAL", fmt(t.total), true)}${t.senia ? fila("Seña", fmt(t.senia)) + fila("Saldo", fmt(t.saldo)) : ""}</table>
+    <table><tr><th>Material</th><th class="d">Cant.</th><th class="d">Precio unit.${cli ? " (s/IVA)" : ""}</th>${hay ? '<th class="d">Desc.</th>' : ""}<th class="d">Subtotal</th></tr>
+    ${P.lineas.map((l, i) => `<tr><td>${ESC(l.nombre)}</td><td class="d">${String(l.cantidad).replace(".", ",")}</td><td class="d">$ ${cli ? fmt(l.cantidad > 0 ? Math.round(rep[i] / l.cantidad) : rep[i]) : fmt(cent(l.precio))}</td>${hay ? `<td class="d">${pct(l.descuento) ? pct(l.descuento) + " %" : ""}</td>` : ""}<td class="d">$ ${fmt(cli ? rep[i] : subLinea(l))}</td></tr>`).join("")}
+    ${fila("Materiales (sin IVA)", fmt(cli ? t.mat + t.margen : t.mat))}${cli ? "" : fila("Margen", fmt(t.margen))}${fila("Mano de obra", fmt(t.mano))}${t.descuento ? fila("Descuento", "-" + fmt(t.descuento)) : ""}${fila("IVA " + t.ivaPct + " %", fmt(t.iva))}${fila("TOTAL", fmt(t.total), true)}${t.senia ? fila("Seña", fmt(t.senia)) + fila("Saldo", fmt(t.saldo)) : ""}</table>
     <p style="color:#555">${ESC(emp.condiciones)}</p>${window.anexoHTML ? anexoHTML() : ""}`;
   const tit = document.title; document.title = `Presupuesto ${P.numero || ""} ${P.cliente || ""}`.trim(); window.print(); setTimeout(() => document.title = tit, 500);
 };
 $("bWa").onclick = async () => {
-  const t = calcular(P.lineas, P.config);
-  const txt = `*${emp.negocio} — Presupuesto${P.numero ? " N° " + P.numero : ""}*\nCliente: ${P.cliente || "-"}\nObra: ${P.obra || "-"}\n\n` + P.lineas.map(l => `• ${l.nombre} x ${String(l.cantidad).replace(".", ",")} = $ ${fmt(subLinea(l))}`).join("\n") + `\n\n*TOTAL: $ ${fmt(t.total)}* (IVA incluido)` + (t.senia ? `\nSeña: $ ${fmt(t.senia)} · Saldo: $ ${fmt(t.saldo)}` : "") + (emp.condiciones ? "\n\n" + emp.condiciones : "");
+  const t = calcular(P.lineas, P.config), cli = P.config.modo_cliente !== false, rep = cli ? repartir(P.lineas, P.config) : [];
+  const txt = `*${emp.negocio} — Presupuesto${P.numero ? " N° " + P.numero : ""}*\nCliente: ${P.cliente || "-"}\nObra: ${P.obra || "-"}\n\n` + P.lineas.map((l, i) => `• ${l.nombre} x ${String(l.cantidad).replace(".", ",")} = $ ${fmt(cli ? rep[i] : subLinea(l))}`).join("\n") + `\n\n*TOTAL: $ ${fmt(t.total)}* (IVA incluido)` + (t.senia ? `\nSeña: $ ${fmt(t.senia)} · Saldo: $ ${fmt(t.saldo)}` : "") + (emp.condiciones ? "\n\n" + emp.condiciones : "");
   if (navigator.share) { try { await navigator.share({text: txt}); return; } catch (e) { if (e.name === "AbortError") return; } }
   window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
 };

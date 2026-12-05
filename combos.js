@@ -5,6 +5,7 @@
   const K = "lda_combos", CAMPOS = ["id", "parent", "nombre", "url", "cantidad", "precio", "fecha", "tienda"];   // «tienda» solo aparece en ítems que no son de Centro Sider
   let CB = leerLS(K, {}); if (!CB || typeof CB !== "object" || Array.isArray(CB)) CB = {};
   const guardar = () => guardarLS(K, CB);
+  window.COMBOS = {todos: () => CB, poner: (n, v) => { CB[n] = v; guardar(); }, quitar: n => { delete CB[n]; guardar(); }};   // lo usa sync.js
   const num_ = n => String(n).replace(".", ",");
   function ventana(html) {
     const d = document.createElement("dialog"); d.innerHTML = html + '<div class="row" style="margin-top:10px"><button class="sec" data-x="1">Cerrar</button></div>';
@@ -45,7 +46,7 @@
         const nom = d.querySelector("#cbN").value.trim(); if (!nom) return pintar("Ponele un nombre al combo.", true);
         if (CB[nom] && !confirm("Ya existe «" + nom + "». ¿Reemplazarlo?")) return;
         const ls = (SEL.size ? P.lineas.filter((_, i) => SEL.has(i)) : P.lineas).map(l => Object.fromEntries(CAMPOS.filter(k => k in l).map(k => [k, l[k]])));
-        CB[nom] = ls; pintar(guardar() ? `Combo «${ESC(nom)}» guardado (${ls.length} ítems).` : "No se pudo guardar (almacenamiento lleno).", !guardar());
+        CB[nom] = ls; if (window.SYNC) { SYNC.marca("c:" + nom); SYNC.pedir(); } pintar(guardar() ? `Combo «${ESC(nom)}» guardado (${ls.length} ítems).` : "No se pudo guardar (almacenamiento lleno).", !guardar());
       }
       if (t.dataset.ins !== undefined) {
         const k = t.dataset.ins, inp = [...d.querySelectorAll("[data-m]")].find(x => x.dataset.m === k), m = num(inp.value, false);
@@ -54,7 +55,7 @@
         $("msgL").className = "msg"; $("msgL").textContent = `Combo «${k}» insertado (x ${num_(m)}). Los precios del combo pueden estar viejos.`;
         if (navigator.onLine && P.lineas.some(l => l.id)) $("bAct").click();
       }
-      if (t.dataset.del !== undefined && confirm("¿Borrar el combo «" + t.dataset.del + "»?")) { delete CB[t.dataset.del]; guardar(); pintar(); }
+      if (t.dataset.del !== undefined && confirm("¿Borrar el combo «" + t.dataset.del + "»?")) { if (window.SYNC) { SYNC.borrado("c:" + t.dataset.del); SYNC.pedir(); } delete CB[t.dataset.del]; guardar(); pintar(); }
       if (t.id === "cbE") descargar("combos_herreria_lda.json", JSON.stringify(CB, null, 2), "application/json");
       if (t.id === "cbI") d.querySelector("#cbF").click();
     });
@@ -62,8 +63,8 @@
       if (e.target.id !== "cbF") return; const f = e.target.files[0]; if (!f) return;
       try {
         const x = JSON.parse(await f.text()); if (!x || typeof x !== "object" || Array.isArray(x)) throw new Error("formato inesperado");
-        let n = 0; for (const [k, v] of Object.entries(x)) if (Array.isArray(v)) { CB[k] = v; n++; }
-        guardar(); pintar(`Se sumaron ${n} combo(s) del archivo.`);
+        let n = 0; for (const [k, v] of Object.entries(x)) if (Array.isArray(v)) { CB[k] = v; n++; if (window.SYNC) SYNC.marca("c:" + k); }
+        guardar(); if (window.SYNC) SYNC.pedir(); pintar(`Se sumaron ${n} combo(s) del archivo.`);
       } catch (er) { pintar("No pude leer ese archivo: " + er.message, true); }
     });
   }
