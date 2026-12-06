@@ -7,8 +7,8 @@ No usa frameworks ni hay que compilar nada: son archivos sueltos.
 ## Qué hace
 
 **Armar el presupuesto**
-- Busca materiales en Centro Sider, Ferroscarp, Prensadora Quilmes y Herrajes CM, con fotos y las variantes ordenadas por precio. El proveedor de la búsqueda se elige en ⚙, y cada material se acuerda de su tienda.
-- Compara un material en todos los proveedores a la vez. Entiende que cada tienda lo llama distinto (tubo y caño, chapa y plancha) y compara por metro cuando puede.
+- Busca materiales en Centro Sider, Ferroscarp, Prensadora Quilmes y Herrajes CM, con fotos y las variantes ordenadas por precio. Debajo del buscador se elige dónde buscar: en todos los proveedores a la vez (comparando) o solo en uno. Cada material se acuerda de su tienda.
+- Con «Buscar en todos los proveedores» compara un material en todas las tiendas a la vez. Entiende que cada tienda lo llama distinto (tubo y caño, chapa y plancha) y compara por metro cuando puede.
 - Ítems manuales, descuento por ítem, IVA, margen, mano de obra, descuento general y seña.
 - Cortes de barras, corte de chapas con dibujo a escala y cantidad por medidas.
 - Combos para guardar grupos de materiales que se repiten, e historial de precios con gráfico.

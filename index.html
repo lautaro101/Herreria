@@ -65,9 +65,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     </div>
   </section>
   <section style="margin-top:12px">
-    <h2>Buscar material (<span id="provTxt">Centro Sider</span>)</h2>
+    <h2>Buscar material (<span id="provTxt">todos los proveedores</span>)</h2>
     <div class="row"><input id="q" placeholder="Ej: caño estructural 40x40" enterkeyhint="search"><button id="bBuscar">Buscar</button></div>
-    <button class="sec" id="bComparar" style="margin-top:6px">Comparar en todos los proveedores</button>
+    <select id="sProv" aria-label="Dónde buscar" style="margin-top:6px"></select>
     <div class="msg" id="msgQ"></div><div id="res"></div>
     <button class="sec" id="bManual" style="margin-top:6px">+ Ítem manual</button>
   </section>
@@ -121,7 +121,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <label style="margin-top:8px">Condiciones</label><textarea id="eCnd" rows="3"></textarea>
   <label style="margin-top:8px">Marcar precios viejos (días)</label><input id="eViejo" inputmode="numeric">
   <label style="margin-top:8px">Avisar si un presupuesto enviado no tiene respuesta (días, 0 lo desactiva)</label><input id="eSeg" inputmode="numeric">
-  <label style="margin-top:8px">Proveedor para buscar precios</label><select id="eProv"></select><div class="msg">Solo cambia dónde se busca. Los materiales ya agregados siguen consultando a su proveedor al «Actualizar precios».</div>
+  <label style="margin-top:8px">Proveedor para probar la conexión y ver los precios recordados</label><select id="eProv"></select><div class="msg">Dónde buscar se elige debajo del buscador. Los materiales ya agregados siguen consultando a su proveedor al «Actualizar precios».</div>
   <label style="margin-top:8px">Proxy de la tienda (opcional)</label><input id="ePx" placeholder="https://tu-proxy.tu-usuario.workers.dev" inputmode="url" autocapitalize="off"><div class="row" style="margin-top:6px"><button class="sec mini" id="bProbar">Probar conexión con la tienda</button></div><div class="msg" id="pxMsg"></div>
   <h2 style="margin-top:14px">Sincronizar entre dispositivos</h2>
   <div class="msg">Pasa los presupuestos guardados, los combos y la numeración entre el celu y la PC. Poné el mismo código en cada aparato (es el secreto SYNC_CLAVE que cargaste en Cloudflare: mirá el README).</div>
@@ -151,7 +151,8 @@ const TIENDAS = {
   herrajescm: {nombre: "Herrajes CM", dominio: "herrajescm.com", api: "https://herrajescm.com/wp-json/wc/store/v1/products", local: "api/productos/herrajescm"}
 };
 const tiendaDe = l => (l && TIENDAS[l.tienda]) ? l.tienda : "centrosider";   // los ítems viejos (sin campo) son de Centro Sider
-const tiendaAct = () => TIENDAS[emp.tienda] ? emp.tienda : "centrosider";   // proveedor elegido en ⚙
+const tiendaAct = () => TIENDAS[emp.tienda] ? emp.tienda : "centrosider";   // último proveedor puntual elegido
+const buscaEn = () => TIENDAS[emp.busca] ? emp.busca : "todos";   // dónde busca el buscador: «todos» (compara) o un proveedor
 const $ = id => document.getElementById(id);
 const ESC = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const guardarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -341,7 +342,11 @@ function agregarProd(p) {
 let guardadoRes = [];
 $("bBuscar").onclick = async () => {
   const q = $("q").value.trim(); if (!q) return;
-  const t = tiendaAct(), T = TIENDAS[t];
+  if (buscaEn() === "todos") {   // comparar en todos los proveedores (comparar.js)
+    if (!navigator.onLine) { $("msgQ").className = "msg err"; $("msgQ").textContent = "Sin conexión: comparar necesita internet. Elegí un proveedor puntual para buscar entre los productos ya consultados."; return; }
+    return window.COMPARAR && COMPARAR.comparar ? COMPARAR.comparar() : undefined;
+  }
+  const t = buscaEn(), T = TIENDAS[t];
   $("msgQ").className = "msg"; $("msgQ").textContent = "Buscando en " + T.nombre + "…";
   try { const r = (await tienda({search: q, per_page: 30}, t)).map(prodT(t)); window.PRECIOS?.registrar(r); guardadoRes = r; pintarRes(r); $("msgQ").textContent = r.length ? "" : "Sin resultados en " + T.nombre + "."; }
   catch (e) {
@@ -548,6 +553,7 @@ function numWa(raw) {
   }
   if (n.startsWith("0")) n = n.slice(1);
   if (n.length === 12) for (const k of [2, 3, 4]) if (n.slice(k, k + 2) === "15") { n = n.slice(0, k) + n.slice(k + 2); break; }   // 011 15 5555 1234 → 11 5555 1234
+  if (n.startsWith("15")) return "";   // «15 5555-1234» sin código de área: ningún código empieza con 15, y armaría un número falso
   return n.length === 10 ? "549" + n : "";
 }
 const PUEDE_CONTACTOS = !!(navigator.contacts && navigator.contacts.select && window.isSecureContext);
@@ -683,8 +689,7 @@ $("bPdfWa").onclick = async () => {
 /* ---------- ajustes del negocio ---------- */
 $("bConf").onclick = () => { $("eNeg").value = emp.negocio; $("eCon").value = emp.contacto; $("eVal").value = emp.validez_dias; $("eCnd").value = emp.condiciones; $("eViejo").value = emp.dias_viejo; $("eSeg").value = emp.dias_sin_resp; $("ePx").value = emp.proxy || ""; $("eProv").value = tiendaAct(); $("pxMsg").textContent = ""; $("dConf").showModal(); };
 $("bConfOk").onclick = () => { emp.negocio = $("eNeg").value.trim(); emp.contacto = $("eCon").value.trim(); emp.validez_dias = parseInt($("eVal").value, 10) || 0; emp.condiciones = $("eCnd").value.trim(); emp.dias_viejo = parseInt($("eViejo").value, 10) || 0; emp.dias_sin_resp = Math.max(0, parseInt($("eSeg").value, 10) || 0); emp.proxy = $("ePx").value.trim();
-  const antes = tiendaAct(); emp.tienda = $("eProv").value; guardarLS("lda_empresa", emp); $("dConf").close(); pintarLineas(); pintarProv();
-  if (tiendaAct() !== antes) { $("res").innerHTML = ""; guardadoRes = []; $("msgQ").className = "msg"; $("msgQ").textContent = "Ahora se busca en " + TIENDAS[tiendaAct()].nombre + "."; } };
+  guardarLS("lda_empresa", emp); $("dConf").close(); pintarLineas(); pintarProv(); };
 
 $("bProbar").onclick = async () => {   // diagnóstico: ¿llega a la tienda elegida? (usa el proxy si hay uno escrito)
   const m = $("pxMsg"), antesP = emp.proxy, antesT = emp.tienda; emp.proxy = $("ePx").value.trim(); emp.tienda = $("eProv").value;
@@ -694,7 +699,13 @@ $("bProbar").onclick = async () => {   // diagnóstico: ¿llega a la tienda eleg
   emp.proxy = antesP; emp.tienda = antesT;
 };
 $("eProv").innerHTML = Object.entries(TIENDAS).map(([k, v]) => `<option value="${k}">${ESC(v.nombre)}</option>`).join("");
-const pintarProv = () => { $("provTxt").textContent = TIENDAS[tiendaAct()].nombre; };
+$("sProv").innerHTML = '<option value="todos">Buscar en todos los proveedores (comparar)</option>' + Object.entries(TIENDAS).map(([k, v]) => `<option value="${k}">Solo en ${ESC(v.nombre)}</option>`).join("");
+const pintarProv = () => { const b = buscaEn(); $("sProv").value = b; $("provTxt").textContent = b === "todos" ? "todos los proveedores" : TIENDAS[b].nombre; };
+$("sProv").onchange = () => {
+  const v = $("sProv").value; emp.busca = v; if (v !== "todos") emp.tienda = v; guardarLS("lda_empresa", emp); pintarProv();
+  $("res").innerHTML = ""; guardadoRes = []; $("msgQ").className = "msg"; $("msgQ").textContent = "";
+  if ($("q").value.trim()) $("bBuscar").click();   // si ya había algo escrito, se busca de nuevo donde corresponde
+};
 pintarProv();
 pintarTodo();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});

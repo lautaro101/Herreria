@@ -123,7 +123,7 @@
         cmpO.push(f); const ix = cmpO.length - 1;
         const etiqueta = g.filas.length < 2 ? "" : i === 0 ? '<b style="color:#2e9e5b">Más barato</b>' : `<span style="color:var(--mut)">+${Math.round(f.sobre)}%</span>`;
         const ver = f.veredicto ? ` <small style="color:${colores[f.veredicto]};font-weight:600">${f.veredicto === "barato" ? "Barato" : f.veredicto === "caro" ? "Caro" : "Precio normal"}</small>` : "";
-        return `<div class="res"><div class="rl">${imgTag(f.imagen, f.nombre)}<div><b>${ESC(TIENDAS[f.tienda].nombre)}</b> ${etiqueta}${ver}<br><small>${ESC(f.nombre)}</small><br><span>${money(f.precio)}</span>${f.pm != null ? ` <small>(${money(f.pm)} por metro)</small>` : ""}</div></div><button class="mini" data-c="${ix}">Agregar</button></div>`;
+        return `<div class="res"><div class="rl">${imgTag(f.imagen, f.nombre)}<div><b>${ESC(TIENDAS[f.tienda].nombre)}</b> ${etiqueta}${ver}<br><small>${/^https?:/.test(f.url || "") ? `<a href="${ESC(f.url)}" target="_blank" rel="noopener">${ESC(f.nombre)}</a>` : ESC(f.nombre)}</small><br><span>${money(f.precio)}</span>${f.pm != null ? ` <small>(${money(f.pm)} por metro)</small>` : ""}</div></div><button class="mini" data-c="${ix}">Agregar</button></div>`;
       }).join("") + (g.aparte.length ? '<small style="display:block;margin-top:4px">Sin el largo informado (no se pueden comparar):</small>' + g.aparte.map(f => { cmpO.push(f); return `<div class="res"><div class="rl">${imgTag(f.imagen, f.nombre)}<div><b>${ESC(TIENDAS[f.tienda].nombre)}</b><br><small>${ESC(f.nombre)}</small><br><span>${money(f.precio)}</span></div></div><button class="mini" data-c="${cmpO.length - 1}">Agregar</button></div>`; }).join("") : "");
       return `<div style="border-top:2px solid var(--line);margin-top:8px;padding-top:6px"><b>${ESC(g.titulo)}</b><br>${cab}${filas}</div>`;
     }).join("");
@@ -132,8 +132,8 @@
       + `<div class="msg" style="margin-top:8px">${est}.${grupos.some(g => g.filas.length > 1) ? " Los productos se comparan por forma y medidas aunque cada proveedor los llame distinto. Si una oferta muestra el precio por metro, se compara por metro; si no, por el precio publicado (puede ser por barra o por unidad), así que mirá el largo antes de decidir." : ""}</div>`;
   }
 
-  const boton = $("bComparar");
-  if (boton) boton.onclick = async () => {
+  async function comparar() {
+    const boton = $("bBuscar");
     const texto = $("q").value.trim(); if (!texto) { $("msgQ").className = "msg"; $("msgQ").textContent = "Escribí qué material querés comparar."; return; }
     const q = analizar(texto), qs = consultas(texto), ts = Object.keys(TIENDAS);
     $("msgQ").className = "msg"; $("msgQ").textContent = "Comparando en " + ts.length + " proveedores…"; boton.disabled = true;
@@ -143,6 +143,7 @@
       pintar(agrupar(todas), estado, texto); $("msgQ").textContent = estado.every(e => e.err) ? errTienda(rs[0].reason, ts[0]) : "";
       if (estado.every(e => e.err)) $("msgQ").className = "msg err";
     } finally { boton.disabled = false; }
-  };
+  }
+  window.COMPARAR.comparar = comparar;
   $("res").addEventListener("click", e => { const i = e.target.dataset.c; if (i !== undefined && cmpO[i]) agregarProd(cmpO[i]); });
 })();
