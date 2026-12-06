@@ -1,72 +1,89 @@
-# Herrería L.D.A — Presupuestos (versión web)
+# Herrería L.D.A — Presupuestos
 
-Es el mismo presupuestador del programa de escritorio, pero hecho como página. Anda en la compu y en el celu, y se puede instalar como una app. No usa frameworks ni hay que compilar nada: son archivos sueltos.
+Es el presupuestador de la herrería hecho como página web. Anda en la compu y en el celu, y se puede instalar como una app. Es el mismo que el programa de escritorio, y los archivos de exportar e importar son compatibles entre los dos.
 
-## Cómo está publicada
+No usa frameworks ni hay que compilar nada: son archivos sueltos.
 
-La página se publica sola a partir de los archivos de este proyecto. Para actualizarla alcanza con reemplazar los archivos por los nuevos; en un par de minutos queda publicada.
+## Qué hace
 
-Los archivos `worker.js`, `wrangler.jsonc` y `.assetsignore` son del servidor de la página. Sirven para que la búsqueda de precios y la sincronización funcionen (ver más abajo) y no forman parte de la página en sí. Ojo con `.assetsignore`: empieza con punto y algunos sistemas lo ocultan al copiar o subir archivos.
+**Armar el presupuesto**
+- Busca materiales en Centro Sider, Ferroscarp, Prensadora Quilmes y Herrajes CM, con fotos y las variantes ordenadas por precio. El proveedor de la búsqueda se elige en ⚙, y cada material se acuerda de su tienda.
+- Compara un material en todos los proveedores a la vez. Entiende que cada tienda lo llama distinto (tubo y caño, chapa y plancha) y compara por metro cuando puede.
+- Ítems manuales, descuento por ítem, IVA, margen, mano de obra, descuento general y seña.
+- Cortes de barras, corte de chapas con dibujo a escala y cantidad por medidas.
+- Combos para guardar grupos de materiales que se repiten, e historial de precios con gráfico.
+- Sigue buscando sin internet con lo que ya consultó.
 
-Si la página se aloja en otro lado donde no corre ese servidor, se ve igual, pero la búsqueda de precios probablemente falle por lo que se explica en la sección siguiente.
+**Mandarlo al cliente**
+- «PDF / Imprimir»: PDF con logo y planos de corte. En Android hay que elegir «Guardar como PDF».
+- «WhatsApp al cliente»: abre el chat con el resumen. El número del cliente se guarda con el presupuesto y, en el celu con Chrome, se puede elegir de los contactos. Se entiende con o sin 0, 15 o +54.
+- «PDF por WhatsApp»: manda el PDF adjunto. En el celu se elige el chat desde WhatsApp (con archivos no se puede dejar el número puesto); en la compu se descarga.
+- «Compartir»: el resumen en texto, para cualquier app.
+- Modo cliente (viene tildado): el PDF y el texto no muestran el margen ni el precio de la tienda.
+- Si hay precios viejos, antes de mandar ofrece actualizarlos con un toque. Si el total cambia, pide confirmar.
+- Al mandar por WhatsApp, el presupuesto se guarda y pasa de «borrador» a «enviado».
+
+**Seguirlo**
+- Cada presupuesto muestra hasta cuándo vale.
+- Arriba aparece un aviso con los enviados que vencieron o llevan días sin respuesta (los días se cambian en ⚙, con 0 se apaga). Desde ahí se filtra la lista y se le escribe al cliente con «Recordar».
+- «Resumen» (en «Guardados»): cuántos se enviaron, aprobaron o rechazaron y de cuánta plata, por período.
+
+**Guardarlo**
+- Presupuestos guardados con número, estado, buscador y filtro.
+- Sincronización entre celu y PC (ver más abajo).
+- Ayuda con buscador y novedades dentro de la app (botón ?).
+
+## Cómo se publica
+
+La página se publica sola a partir de los archivos de este proyecto. Para actualizarla alcanza con reemplazar los archivos por los nuevos; en un par de minutos queda lista.
+
+`worker.js`, `wrangler.jsonc` y `.assetsignore` son del servidor de la página y hacen falta para la búsqueda de precios y la sincronización. Ojo con `.assetsignore`: empieza con punto y algunos sistemas lo ocultan al copiar o subir archivos.
+
+Si la página se aloja en otro lado, se ve igual pero la búsqueda de precios probablemente falle (se explica abajo).
 
 ## Instalarla en el celu
 
-Abrí la dirección de la página en Chrome, tocá el menú ⋮ y elegí «Instalar app» (o «Agregar a pantalla de inicio»). Necesita https.
+Abrí la página en Chrome, tocá el menú ⋮ y elegí «Instalar app» (o «Agregar a pantalla de inicio»). Necesita https.
 
-## La búsqueda de precios
+## Los precios de las tiendas
 
-El programa de escritorio le pide los precios directo a la tienda (Centro Sider, Ferroscarp, Prensadora Quilmes o Herrajes CM). Un navegador es más estricto: una página solo puede leer datos de otro sitio si ese sitio lo permite, y si no lo permite, la consulta falla.
+El programa de escritorio le pide los precios directo a la tienda. Un navegador no puede hacerlo: una página solo puede leer datos de otro sitio si ese sitio lo permite. Por eso `worker.js` hace de intermediario: la app le pide los precios a `/api/productos` (Centro Sider), `/api/productos/ferroscarp`, `/api/productos/prensadora` o `/api/productos/herrajescm` en el mismo sitio, y el servidor se los pide a la tienda. No hay que configurar nada.
 
-Para eso está el servidor de la página (`worker.js`). La app le pide los precios a `/api/productos` (Centro Sider), `/api/productos/ferroscarp`, `/api/productos/prensadora` o `/api/productos/herrajescm` en ese mismo sitio, y el servidor se los pide a la tienda. No hay que configurar nada.
+Si la búsqueda falla, en ⚙ está «Probar conexión con la tienda», que dice qué pasa. Ahí también se puede escribir la dirección de un proxy propio, por si la página está alojada en otro lado (el archivo del proxy viene incluido; si usabas uno anterior a la 0.9.0, cargá el nuevo para que atienda a todos los proveedores).
 
-Si la búsqueda falla, en ⚙ hay un botón «Probar conexión con la tienda» que dice qué pasa. También se puede escribir ahí la dirección de un proxy propio, por si la página está alojada en otro lado (para eso viene incluido el archivo del proxy; si usabas uno de antes de la 0.9.0, volvé a cargar el actualizado para que atienda a todos los proveedores).
+Para sumar otro proveedor (cualquier tienda WooCommerce), se agrega en tres lugares: `TIENDAS` en `index.html`, en `worker.js` y en el archivo del proxy. El comparador lo toma solo. Los sinónimos (tubo/caño, etc.) y las medidas en pulgadas se editan arriba de `comparar.js`.
 
-Para sumar otro proveedor (cualquier tienda WooCommerce) se agrega en tres lugares: `TIENDAS` en `index.html`, `TIENDAS` en `worker.js` y `TIENDAS` en el archivo del proxy. El comparador (`comparar.js`) lo toma solo: busca en todos los proveedores que estén en esa lista. Los sinónimos (tubo/caño, etc.) y las medidas en pulgadas se editan arriba de `comparar.js`.
+## Dónde quedan los datos
 
-## Dónde se guardan los datos
+En el navegador de cada aparato: presupuestos, combos, precios recordados, fotos y configuración. Si se borran los datos del navegador, se pierden. Para hacer copias o pasar cosas de un aparato a otro están los botones de exportar e importar (presupuestos, combos y precios).
 
-Todo queda en el navegador de cada dispositivo: presupuestos, combos, precios recordados, fotos y configuración. Si se borran los datos del navegador se pierden. Desde la 0.10.0 los presupuestos guardados, los combos y la numeración se pueden sincronizar entre aparatos (sección siguiente); el resto sigue siendo de cada dispositivo. Para hacer copias o pasar cosas de un lado a otro están los botones de exportar e importar (presupuestos, combos y precios). Los archivos son los mismos que usa el programa de escritorio, así que se pueden intercambiar.
+Los presupuestos guardados, los combos y la numeración, además, se pueden sincronizar entre aparatos.
 
-## Sincronizar entre dispositivos (0.10.0)
+## Sincronizar entre aparatos
 
-Pasa los presupuestos guardados, los combos y el último número usado entre el celu y la PC. Los datos se guardan en el almacenamiento del servidor de la página, que se crea solo a partir de `wrangler.jsonc` al publicar. Solo anda con la página publicada en ese servidor: en un alojamiento común no hay dónde guardar.
+Pasa los presupuestos guardados, los combos y el último número usado entre el celu y la PC. Los datos se guardan en el almacenamiento del servidor de la página, que se crea solo a partir de `wrangler.jsonc` al publicar. Solo anda con la página publicada en ese servidor.
 
-Configuración, una sola vez:
+Se configura una sola vez:
 
-1. Subir los archivos nuevos (incluidos `worker.js`, `wrangler.jsonc` y `sync.js`) y esperar que se publique.
-2. En los ajustes del servidor donde está publicada la página, sección «Variables y secretos», agregar un **secreto** (tipo Secret, no variable de texto) llamado `SYNC_CLAVE`. El valor es el código: algo largo que no sea adivinable (16 caracteres o más). Guardar y desplegar.
+1. Subir los archivos nuevos (con `worker.js`, `wrangler.jsonc` y `sync.js`) y esperar que se publiquen.
+2. En los ajustes del servidor, en «Variables y secretos», agregar un **secreto** (tipo Secret, no variable de texto) llamado `SYNC_CLAVE`. El valor es el código: algo largo y difícil de adivinar (16 caracteres o más). Guardar y desplegar.
 3. En cada aparato: ⚙ → «Sincronizar entre dispositivos», pegar el mismo código y tocar «Guardar».
 
 Cómo funciona:
 
-- Se sincroniza solo al abrir la app, al guardar o borrar un presupuesto, al volver a tener internet y cada 5 minutos con la app abierta. También hay un botón «↻ Sincronizar».
-- Cada cambio lleva la hora en que se hizo; si dos aparatos tocan lo mismo, queda lo más nuevo (conviene tener la hora en automático). Los borrados también viajan.
-- Los presupuestos se identifican con un código interno (`uid`) que se agrega al guardar. Si dos aparatos numeraron por separado y coinciden en un número, el que llega después se guarda con un número nuevo en ese aparato y la app lo avisa. Ojo: en ese caso el mismo presupuesto puede mostrar un número distinto en cada aparato. Pasa solo la primera vez, cuando se juntan dos juegos de presupuestos que se numeraron por separado; para evitarlo, sincronizá primero desde el aparato que tiene los presupuestos y recién después abrí la app en el otro.
-- No se sincronizan: precios recordados, el borrador sin guardar, ni los ajustes de cada aparato (proveedor, proxy, etc.).
-- Quien tenga el código puede leer y escribir los datos: tratalo como una contraseña. Si hay que cambiarlo, se cambia el secreto en el servidor y se vuelve a pegar en cada aparato.
-- Los mensajes de error de la sincronización dicen qué falta (el secreto, el almacenamiento o un código incorrecto).
-
-## Qué hace
-
-- Búsqueda de materiales en Centro Sider, Ferroscarp, Prensadora Quilmes o Herrajes CM (se elige en ⚙ → «Proveedor para buscar precios»), con variantes ordenadas por precio y fotos. Cada material recuerda su proveedor y «Actualizar precios» lo consulta en su tienda.
-- Comparar un material en todos los proveedores a la vez (botón «Comparar en todos los proveedores»): entiende los otros nombres (tubo = caño, chapa = plancha, etc.), agrupa lo que es el mismo producto por forma y medidas y ordena por precio; compara por metro cuando la tienda informa el largo.
-- Ítems manuales, descuento por ítem, IVA, margen, mano de obra (también igual a los materiales), descuento general y seña.
-- Cortes de barras, corte de chapas con dibujo y cantidad por medidas.
-- Combos, historial de precios y búsqueda sin internet.
-- Presupuestos guardados con número, estado, buscador y filtro.
-- Modo cliente: el PDF y el resumen no muestran el margen ni el precio de la tienda (el margen se reparte en cada línea).
-- PDF con logo y planos de corte (se genera con «PDF / Imprimir»; en Android hay que elegir «Guardar como PDF») y resumen para compartir por WhatsApp.
-- Sincronización entre celu y PC (presupuestos, combos y numeración).
-- Ayuda con buscador y novedades dentro de la app.
-
-## Lo que todavía no tiene
-
-- Aviso de precios viejos al exportar.
-- Exportar a CSV y a HTML.
+- Sincroniza solo al abrir la app, al guardar o borrar un presupuesto, al volver el internet y cada 5 minutos con la app abierta. También hay un botón «↻ Sincronizar».
+- Si dos aparatos cambian lo mismo, queda lo más nuevo (conviene tener la hora del celu en automático). Los borrados también viajan.
+- Si dos aparatos numeraron por separado y coinciden en un número, el que llega después se guarda con un número nuevo y la app avisa. Pasa solo la primera vez que se juntan; para evitarlo, sincronizá primero desde el aparato que tiene los presupuestos y recién después abrí la app en el otro.
+- No se sincronizan los precios recordados, el borrador sin guardar ni los ajustes de cada aparato (proveedor, proxy, etc.).
+- Quien tenga el código puede leer y escribir los datos: tratalo como una contraseña. Para cambiarlo, se cambia el secreto en el servidor y se vuelve a pegar en cada aparato.
+- Si algo falla, el mensaje dice qué falta: el secreto, el almacenamiento o un código incorrecto.
 
 ## Para sacar una versión nueva
 
 1. Cambiar el número en `version.js`.
-2. Agregar lo nuevo arriba de la lista `NOVEDADES` en `ayuda.js`.
-3. Subir los archivos y esperar que se publique.
+2. Agregar lo nuevo arriba de `NOVEDADES` en `ayuda.js`.
+3. Subir los archivos y esperar que se publiquen.
+
+## Lo que todavía no tiene
+
+- Exportar a CSV y a HTML.

@@ -116,7 +116,7 @@
         if (!rech.length) break;                                 // si el servidor tenía algo más nuevo, se vuelve a pedir y mezclar
       }
       meta.ultima = Date.now(); salvarMeta(); guardarLS("lda_empresa", emp);
-      if (res.bajados || res.borrados) { try { if ($("dLista").open) pintarLista(); } catch (e) { /* la lista se actualiza sola al abrirla */ } }
+      if (res.bajados || res.borrados) { try { if (window.pintarSeg) pintarSeg(); } catch (e) {} try { if ($("dLista").open) pintarLista(); } catch (e) { /* la lista se actualiza sola al abrirla */ } }
       let t = res.subidos || res.bajados || res.borrados ? `Sincronizado a las ${hora(meta.ultima)}. Enviados: ${res.subidos} · Recibidos: ${res.bajados + res.borrados}.` : `Todo al día (${hora(meta.ultima)}).`;
       if (res.renumerados.length) t += " Atención: " + res.renumerados.map(x => `el N° ${x.de} de otro dispositivo ya existía acá y se guardó como N° ${x.a}`).join("; ") + ".";
       if (res.abierto) t += " El presupuesto que tenés abierto cambió en otro dispositivo: abrilo de nuevo desde «Guardados» (si guardás este, pisa a aquel).";
